@@ -1,0 +1,62 @@
+@* Tabla de un desglose (vídeos, tráfico, países, dispositivos) con barra de porcentaje de visualizaciones. *@
+@if (Filas.Count == 0)
+{
+    <div class="mx-empty mx-small">@TextoVacio</div>
+}
+else
+{
+    long iTotal = Math.Max(1, Filas.Sum(f => f.iVisualizaciones));
+    <div class="mx-table-wrap">
+        <table class="mx-table">
+            <thead>
+                <tr>
+                    <th>@Titulo</th>
+                    <th class="num">Visualizaciones</th>
+                    <th class="num">%</th>
+                    <th class="num">Horas</th>
+                    @if (ConSuscriptores) { <th class="num">Subs.</th> }
+                    @if (ConIngresos) { <th class="num">Ingresos</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Filas)
+                {
+                    double dPorcentaje = f.iVisualizaciones * 100.0 / iTotal;
+                    <tr>
+                        <td>
+                            <div class="mx-row" style="flex-wrap:nowrap">
+                                @if (f.strMiniatura != "") { <img class="yt-miniVideo" src="@f.strMiniatura" alt="" /> }
+                                @if (EsVideo)
+                                {
+                                    <a class="mx-ellipsis" href="https://www.youtube.com/watch?v=@f.strClave" target="_blank" rel="noopener" title="@f.strNombre">@f.strNombre</a>
+                                }
+                                else
+                                {
+                                    <span class="mx-ellipsis">@f.strNombre</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="num">@f.iVisualizaciones.ToString("N0")</td>
+                        <td class="num">
+                            <span class="yt-porc"><span style="width:@(dPorcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                            @dPorcentaje.ToString("0.#")%
+                        </td>
+                        <td class="num">@((f.dMinutosVistos / 60).ToString("N1"))</td>
+                        @if (ConSuscriptores) { <td class="num">@f.iSuscriptoresGanados.ToString("N0")</td> }
+                        @if (ConIngresos) { <td class="num">@Formatos.FuncionDinero(f.dIngresos, Moneda)</td> }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public List<FilaDesglose> Filas { get; set; } = new();
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public string TextoVacio { get; set; } = "Sin datos en este periodo.";
+    [Parameter] public bool EsVideo { get; set; }
+    [Parameter] public bool ConSuscriptores { get; set; }
+    [Parameter] public bool ConIngresos { get; set; }
+    [Parameter] public string Moneda { get; set; } = "EUR";
+}

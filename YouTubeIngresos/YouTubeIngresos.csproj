@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    YouTubeIngresos: panel local de ingresos de todos los canales de YouTube de Victor.
+    Sin librerías de Google: las llamadas a OAuth, YouTube Data API y YouTube Analytics API
+    se hacen con HttpClient para que todo el código se pueda leer y tocar.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>YouTubeIngresos</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Las claves y los datos son locales: no se copian a la carpeta de compilación -->
+    <Content Remove="Configuracion\**" />
+    <Content Remove="Datos\**" />
+    <None Remove="Configuracion\**" />
+    <None Remove="Datos\**" />
+  </ItemGroup>
+
+</Project>

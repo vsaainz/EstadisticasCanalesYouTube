@@ -1,0 +1,46 @@
+@* «Hecha por @sainzgameryt» con enlaces a YouTube, LinkedIn y correo. Los datos salen de appsettings.json → "Autor". *@
+@inject IConfiguration configuracion
+
+<div class="yt-creditos @Clase">
+    <span>Hecha por <a href="@strYouTube" target="_blank" rel="noopener"><b>@strUsuario</b></a></span>
+    <span class="yt-creditos-iconos">
+        @if (strYouTube != "")
+        {
+            <a href="@strYouTube" target="_blank" rel="noopener" title="Canal de YouTube" aria-label="YouTube">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15V9l5.8 3z" /></svg>
+            </a>
+        }
+        @if (strLinkedIn != "")
+        {
+            <a href="@strLinkedIn" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 2h-17A1.5 1.5 0 0 0 2 3.5v17A1.5 1.5 0 0 0 3.5 22h17a1.5 1.5 0 0 0 1.5-1.5v-17A1.5 1.5 0 0 0 20.5 2zM8 19H5v-9h3zM6.5 8.3a1.8 1.8 0 1 1 0-3.5 1.8 1.8 0 0 1 0 3.5zM19 19h-3v-4.4c0-1.1 0-2.4-1.5-2.4s-1.7 1.1-1.7 2.3V19h-3v-9h2.9v1.2a3.2 3.2 0 0 1 2.9-1.6c3 0 3.6 2 3.6 4.6z" /></svg>
+            </a>
+        }
+        @if (strCorreo != "")
+        {
+            <a href="mailto:@strCorreo" title="@strCorreo" aria-label="Correo">
+                <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>
+            </a>
+        }
+    </span>
+    @if (Completo && strCorreo != "")
+    {
+        <a class="yt-creditos-correo" href="mailto:@strCorreo">@strCorreo</a>
+    }
+</div>
+
+@code {
+    /// <summary>true = enseña también el correo escrito (en el pie de página).</summary>
+    [Parameter] public bool Completo { get; set; }
+    [Parameter] public string Clase { get; set; } = "";
+
+    private string strUsuario = "", strYouTube = "", strLinkedIn = "", strCorreo = "";
+
+    protected override void OnInitialized()
+    {
+        strUsuario = configuracion["Autor:Usuario"] ?? "";
+        strYouTube = configuracion["Autor:YouTube"] ?? "";
+        strLinkedIn = configuracion["Autor:LinkedIn"] ?? "";
+        strCorreo = configuracion["Autor:Correo"] ?? "";
+    }
+}

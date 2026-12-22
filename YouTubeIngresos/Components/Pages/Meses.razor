@@ -1,0 +1,193 @@
+@page "/meses"
+@implements IDisposable
+@inject AlmacenService almacen
+@inject IngresosService ingresos
+
+<PageTitle>Por meses · Sainziviwer</PageTitle>
+
+@{
+    var lstIds = strCanal == "" ? almacen.Canales.Select(c => c.CanalId).ToList() : new List<string> { strCanal };
+    var lstAnios = ingresos.FuncionAniosConDatos(lstIds);
+    string strMoneda = almacen.Claves.Moneda;
+}
+
+<div class="mx-head">
+    <div>
+        <h1 class="mx-h1">Evolución por meses y años</h1>
+        <p class="mx-sub">
+            Todo el histórico desde que se creó cada canal
+            @if (lstAnios.Count > 0) { <span> · datos de @lstAnios.Min() a @lstAnios.Max()</span> }
+        </p>
+    </div>
+    <div class="mx-actions">
+        <select class="mx-select" @bind="strVista">
+            <option value="13">Últimos 13 meses</option>
+            <option value="anios">Resumen por años</option>
+            <option value="todo">Todos los meses</option>
+            @foreach (int iAnio in lstAnios)
+            {
+                <option value="@iAnio">Año @iAnio</option>
+            }
+        </select>
+        <select class="mx-select" @bind="strCanal">
+            <option value="">Todos los canales</option>
+            @foreach (var c in almacen.Canales.OrderBy(c => c.Titulo))
+            {
+                <option value="@c.CanalId">@c.Titulo</option>
+            }
+        </select>
+    </div>
+</div>
+
+@if (ingresos.bActualizando)
+{
+    <div class="mx-alert warn">@ingresos.strProgreso</div>
+}
+
+@if (strVista == "anios")
+{
+    var lstPorAnio = ingresos.FuncionPorAnio(lstIds);
+    var lstCerrados = lstPorAnio.Where(a => a.iAnio < DateTime.Today.Year).ToList();
+
+    <div class="mx-stats">
+        <div class="mx-stat yt-destacado"><span>Ingresos de todo el histórico</span><b>@Formatos.FuncionDinero(lstPorAnio.Sum(a => a.resumen.dIngresos), strMoneda)</b></div>
+        <div class="mx-stat"><span>Visualizaciones de todo el histórico</span><b>@GraficaBarras.Abreviar(lstPorAnio.Sum(a => a.resumen.iVisualizaciones))</b></div>
+        <div class="mx-stat"><span>Mejor año (ingresos)</span>
+            @if (lstPorAnio.Count > 0)
+            {
+                var mejor = lstPorAnio.MaxBy(a => a.resumen.dIngresos);
+                <b>@mejor.iAnio</b><small class="mx-muted">@Formatos.FuncionDinero(mejor.resumen.dIngresos, strMoneda)</small>
+            }
+            else { <b>—</b> }
+        </div>
+        <div class="mx-stat"><span>Media por año cerrado</span><b>@Formatos.FuncionDinero(lstCerrados.Count > 0 ? lstCerrados.Average(a => a.resumen.dIngresos) : 0, strMoneda)</b></div>
+    </div>
+
+    <div class="mx-grid2">
+        <div class="mx-card">
+            <h3 class="mx-h3">Ingresos por año</h3>
+            <GraficaBarras Puntos="@PuntosAnio(lstPorAnio, r => r.dIngresos)" Color="#10b981" Titulo="Ingresos por año" Formato="@(d => Formatos.FuncionDinero(d, strMoneda))" />
+        </div>
+        <div class="mx-card">
+            <h3 class="mx-h3">Visualizaciones por año</h3>
+            <GraficaBarras Puntos="@PuntosAnio(lstPorAnio, r => r.iVisualizaciones)" Color="#6366f1" Titulo="Visualizaciones por año" />
+        </div>
+        <div class="mx-card">
+            <h3 class="mx-h3">Suscriptores netos por año</h3>
+            <GraficaBarras Puntos="@PuntosAnio(lstPorAnio, r => Math.Max(0, r.iSuscriptoresNetos))" Color="#ec4899" Titulo="Suscriptores netos por año" />
+        </div>
+        <div class="mx-card">
+            <h3 class="mx-h3">Horas vistas por año</h3>
+            <GraficaBarras Puntos="@PuntosAnio(lstPorAnio, r => r.dHorasVistas)" Color="#0ea5e9" Titulo="Horas vistas por año" />
+        </div>
+    </div>
+
+    <div class="mx-card" style="margin-top:14px">
+        <h3 class="mx-h3">Detalle por año</h3>
+        <div class="mx-table-wrap">
+            <table class="mx-table">
+                <thead>
+                    <tr><th>Año</th><th class="num">Ingresos</th><th class="num">vs. año anterior</th><th class="num">RPM</th><th class="num">CPM</th>
+                        <th class="num">Visualizaciones</th><th class="num">Horas</th><th class="num">Subs. netos</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @for (int i = lstPorAnio.Count - 1; i >= 0; i--)
+                    {
+                        var (iAnio, res) = lstPorAnio[i];
+                        double dAnterior = i > 0 ? lstPorAnio[i - 1].resumen.dIngresos : 0;
+                        bool bActual = iAnio == DateTime.Today.Year;
+                        string strAnio = iAnio.ToString();
+                        <tr>
+                            <td><b>@iAnio</b>@if (bActual) { <span class="mx-pill" style="margin-left:6px">en curso</span> }</td>
+                            <td class="num"><b>@Formatos.FuncionDinero(res.dIngresos, strMoneda)</b></td>
+                            <td class="num">
+                                @if (dAnterior > 0 && !bActual)
+                                {
+                                    double dPorc = (res.dIngresos - dAnterior) / dAnterior * 100;
+                                    <span class="yt-var @(dPorc >= 0 ? "sube" : "baja")">@(dPorc >= 0 ? "▲" : "▼") @Math.Abs(dPorc).ToString("0.#")%</span>
+                                }
+                                else { <span class="mx-muted">—</span> }
+                            </td>
+                            <td class="num">@Formatos.FuncionDinero(res.dRpm, strMoneda)</td>
+                            <td class="num">@Formatos.FuncionDinero(res.dCpm, strMoneda)</td>
+                            <td class="num">@res.iVisualizaciones.ToString("N0")</td>
+                            <td class="num">@res.dHorasVistas.ToString("N0")</td>
+                            <td class="num">@res.iSuscriptoresNetos.ToString("N0")</td>
+                            <td><button class="mx-btn mx-sm" @onclick="() => strVista = strAnio">Ver meses</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    var (dtMesDesde, dtMesHasta, strNombre) = FuncionRango(lstAnios);
+    var lstMeses = ingresos.FuncionPorMes(lstIds, dtMesDesde, dtMesHasta);
+    var lstCerrados = lstMeses.Where(m => m.dtMes < new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).ToList();
+
+    <div class="mx-stats">
+        <div class="mx-stat yt-destacado"><span>Ingresos · @strNombre</span><b>@Formatos.FuncionDinero(lstMeses.Sum(m => m.resumen.dIngresos), strMoneda)</b></div>
+        <div class="mx-stat"><span>Media mensual (meses cerrados)</span><b>@Formatos.FuncionDinero(lstCerrados.Count > 0 ? lstCerrados.Average(m => m.resumen.dIngresos) : 0, strMoneda)</b></div>
+        <div class="mx-stat"><span>Mejor mes</span>
+            @if (lstMeses.Count > 0)
+            {
+                var mejor = lstMeses.MaxBy(m => m.resumen.dIngresos);
+                <b>@Formatos.FuncionDinero(mejor.resumen.dIngresos, strMoneda)</b><small class="mx-muted">@mejor.dtMes.ToString("MMMM yyyy")</small>
+            }
+            else { <b>—</b> }
+        </div>
+        <div class="mx-stat"><span>Visualizaciones · @strNombre</span><b>@GraficaBarras.Abreviar(lstMeses.Sum(m => m.resumen.iVisualizaciones))</b></div>
+        <div class="mx-stat"><span>Previsión de este mes</span><b>@Formatos.FuncionDinero(ingresos.FuncionPrevisionMes(lstIds), strMoneda)</b></div>
+    </div>
+
+    <div class="mx-grid2">
+        <div class="mx-card">
+            <h3 class="mx-h3">Ingresos por mes</h3>
+            <GraficaBarras Puntos="@Puntos(lstMeses, r => r.dIngresos)" Color="#10b981" Titulo="Ingresos por mes" Formato="@(d => Formatos.FuncionDinero(d, strMoneda))" />
+        </div>
+        <div class="mx-card">
+            <h3 class="mx-h3">Visualizaciones por mes</h3>
+            <GraficaBarras Puntos="@Puntos(lstMeses, r => r.iVisualizaciones)" Color="#6366f1" Titulo="Visualizaciones por mes" />
+        </div>
+        <div class="mx-card">
+            <h3 class="mx-h3">RPM por mes</h3>
+            <GraficaBarras Puntos="@Puntos(lstMeses, r => r.dRpm)" Color="#f59e0b" Titulo="RPM por mes" Formato="@(d => Formatos.FuncionDinero(d, strMoneda))" />
+        </div>
+        <div class="mx-card">
+            <h3 class="mx-h3">Horas vistas por mes</h3>
+            <GraficaBarras Puntos="@Puntos(lstMeses, r => r.dHorasVistas)" Color="#0ea5e9" Titulo="Horas vistas por mes" />
+        </div>
+    </div>
+
+    <div class="mx-card" style="margin-top:14px">
+        <h3 class="mx-h3">Detalle · @strNombre</h3>
+        <TablaMeses lstMeses="lstMeses" strMoneda="@strMoneda" />
+    </div>
+}
+
+@code {
+    private string strCanal = "";
+    private string strVista = "13";
+
+    protected override void OnInitialized() => ingresos.OnCambio += FuncionAlCambiar;
+    private void FuncionAlCambiar() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => ingresos.OnCambio -= FuncionAlCambiar;
+
+    /// <summary>Meses que se enseñan según la vista elegida (últimos 13, un año concreto o todos).</summary>
+    private (DateTime dtDesde, DateTime dtHasta, string strNombre) FuncionRango(List<int> lstAnios)
+    {
+        DateTime dtMesActual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+        if (strVista == "todo" && lstAnios.Count > 0) return (new DateTime(lstAnios.Min(), 1, 1), dtMesActual, $"{lstAnios.Min()}–{DateTime.Today.Year}");
+        if (int.TryParse(strVista, out int iAnio) && iAnio > 1000)
+            return (new DateTime(iAnio, 1, 1), iAnio == DateTime.Today.Year ? dtMesActual : new DateTime(iAnio, 12, 1), $"año {iAnio}");
+        return (dtMesActual.AddMonths(-12), dtMesActual, "últimos 13 meses");
+    }
+
+    private static List<GraficaBarras.Punto> Puntos(List<(DateTime dtMes, ResumenPeriodo resumen)> lst, Func<ResumenPeriodo, double> valor) =>
+        lst.Select(m => new GraficaBarras.Punto(m.dtMes.ToString("MMMM yyyy"), m.dtMes.ToString(lst.Count > 24 ? "MM/yy" : "MMM yy"), valor(m.resumen))).ToList();
+
+    private static List<GraficaBarras.Punto> PuntosAnio(List<(int iAnio, ResumenPeriodo resumen)> lst, Func<ResumenPeriodo, double> valor) =>
+        lst.Select(a => new GraficaBarras.Punto(a.iAnio.ToString(), a.iAnio.ToString(), valor(a.resumen))).ToList();
+}

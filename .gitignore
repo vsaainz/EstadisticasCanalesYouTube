@@ -1,0 +1,21 @@
+# --- SECRETOS Y DATOS DE CUENTA (NUNCA subir) ---
+**/Configuracion/claves.json
+**/Configuracion/canales.json
+**/Datos/
+client_secret*.json
+*.pfx
+*.pem
+
+# --- Compilación .NET ---
+[Bb]in/
+[Oo]bj/
+**/bin/
+**/obj/
+.vs/
+*.user
+
+# --- Paquete/instalador pesado ---
+Publicacion/*.zip
+
+# --- Logs ---
+*.log

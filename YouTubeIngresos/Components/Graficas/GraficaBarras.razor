@@ -1,0 +1,92 @@
+@* Gráfica de barras de UNA serie en SVG (sin librerías). Cada barra tiene su tooltip (title). *@
+@if (Puntos.Count == 0 || (MinimoEje <= 0 && Puntos.All(p => p.Valor == 0)))
+{
+    <div class="mx-chart-empty">@(string.IsNullOrEmpty(TextoVacio) ? "Sin datos todavía" : TextoVacio)</div>
+}
+else
+{
+    @* Dos dibujos: uno ancho para PC y otro más estrecho para móvil (el CSS enseña uno u otro).
+       Así el texto de los ejes se lee bien en las dos pantallas sin JavaScript. *@
+    @Dibujar(1000, Alto, "mx-chart-pc", 12)
+    @Dibujar(520, Alto * 0.9 + 40, "mx-chart-movil", 5)
+}
+
+@code {
+    public record Punto(string Etiqueta, string EtiquetaCorta, double Valor);
+
+    [Parameter] public List<Punto> Puntos { get; set; } = new();
+    [Parameter] public string Color { get; set; } = "var(--mx-accent)";
+    [Parameter] public int Alto { get; set; } = 180;
+    /// <summary>Tope mínimo del eje (para que una serie a 0 se vea como una gráfica vacía y no con ejes raros).</summary>
+    [Parameter] public double MinimoEje { get; set; }
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public string TextoVacio { get; set; } = "";
+    [Parameter] public Func<double, string> Formato { get; set; } = Abreviar;
+
+    /// <summary>La gráfica en SVG con un ancho lógico dado (las etiquetas del eje X se reparten para que quepan iEtiquetas).</summary>
+    private RenderFragment Dibujar(double dAncho, double dAlto, string strClase, int iEtiquetas) => __builder =>
+    {
+        double dMax = Math.Max(Math.Max(Puntos.Max(p => p.Valor), MinimoEje), 1e-9);
+        double dTope = TopeBonito(dMax);
+        int iN = Puntos.Count;
+        double dIzq = 52, dAbajo = 24, dArriba = 8;
+        double dPaso = (dAncho - dIzq) / iN;
+        double dBarra = Math.Max(1.5, dPaso - (dPaso > 6 ? 2 : 0.5));   // 2px de hueco entre barras
+        int iCada = Math.Max(1, (int)Math.Ceiling(iN / (double)iEtiquetas));
+        <svg class="mx-chart @strClase" viewBox="0 0 @F(dAncho) @F(dAlto)" role="img" aria-label="@Titulo">
+            @for (int g = 0; g <= 3; g++)
+            {
+                double dY = dArriba + (dAlto - dArriba - dAbajo) * (1 - g / 3.0);
+                <line x1="@F(dIzq)" x2="@F(dAncho)" y1="@F(dY)" y2="@F(dY)" class="mx-chart-grid" />
+                @Texto(dIzq - 6, dY + 6, "end", Formato(dTope * g / 3.0))
+            }
+            @for (int i = 0; i < iN; i++)
+            {
+                var p = Puntos[i];
+                double dH = (dAlto - dArriba - dAbajo) * (p.Valor / dTope);
+                double dX = dIzq + i * dPaso + 1;
+                double dY = dAlto - dAbajo - dH;
+                double dR = Math.Min(4, Math.Min(dBarra / 2, dH));
+                <g class="mx-chart-bar">
+                    <rect x="@F(dIzq + i * dPaso)" y="@F(dArriba)" width="@F(dPaso)" height="@F(dAlto - dArriba - dAbajo)" fill="transparent" />
+                    <path d="@Barra(dX, dY, dBarra, dH, dR)" fill="@Color" />
+                    <title>@p.Etiqueta: @Formato(p.Valor)</title>
+                </g>
+                @if ((iN - 1 - i) % iCada == 0)
+                {
+                    @Texto(dX + dBarra / 2, dAlto - 4, "middle", p.EtiquetaCorta)
+                }
+            }
+        </svg>
+    };
+
+    private static MarkupString Texto(double x, double y, string strAncla, string strContenido) =>
+        new($"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{strAncla}\" class=\"mx-chart-axis\">{System.Net.WebUtility.HtmlEncode(strContenido)}</text>");
+
+    private static string F(double d) => d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    // Barra con las esquinas de arriba redondeadas y la base recta, apoyada en el eje
+    private static string Barra(double x, double y, double w, double h, double r)
+    {
+        if (h <= 0.5) return $"M{F(x)},{F(y + h)}h{F(w)}";
+        return $"M{F(x)},{F(y + h)}V{F(y + r)}Q{F(x)},{F(y)} {F(x + r)},{F(y)}H{F(x + w - r)}Q{F(x + w)},{F(y)} {F(x + w)},{F(y + r)}V{F(y + h)}Z";
+    }
+
+    private static double TopeBonito(double d)
+    {
+        double dExp = Math.Pow(10, Math.Floor(Math.Log10(d)));
+        foreach (double m in new[] { 1, 1.5, 2, 3, 4, 5, 6, 8, 10 })
+            if (m * dExp >= d) return m * dExp;
+        return d;
+    }
+
+    public static string Abreviar(double d)
+    {
+        var es = new System.Globalization.CultureInfo("es-ES");
+        double a = Math.Abs(d);
+        if (a >= 1_000_000) return (d / 1_000_000).ToString("0.#", es) + "M";
+        if (a >= 1_000) return (d / 1_000).ToString("0.#", es) + "K";
+        if (a > 0 && a < 10 && d % 1 != 0) return d.ToString("0.##", es);
+        return d.ToString("0", es);
+    }
+}

@@ -1,0 +1,38 @@
+@* Desplegable del periodo que se analiza. FuncionFechas traduce la clave a fechas. *@
+<select class="mx-select" value="@Periodo" @onchange="FuncionCambiar">
+    <option value="7">Últimos 7 días</option>
+    <option value="28">Últimos 28 días</option>
+    <option value="90">Últimos 90 días</option>
+    <option value="365">Últimos 365 días</option>
+    <option value="mes">Este mes</option>
+    <option value="mesant">Mes pasado</option>
+    <option value="anio">Este año</option>
+</select>
+
+@code {
+    [Parameter] public string Periodo { get; set; } = "28";
+    [Parameter] public EventCallback<string> PeriodoChanged { get; set; }
+
+    private async Task FuncionCambiar(ChangeEventArgs e)
+    {
+        Periodo = e.Value?.ToString() ?? "28";
+        await PeriodoChanged.InvokeAsync(Periodo);
+    }
+
+    /// <summary>Fechas (desde, hasta) y nombre legible de un periodo.</summary>
+    public static (DateTime dtDesde, DateTime dtHasta, string strNombre) FuncionFechas(string strPeriodo)
+    {
+        DateTime dtHoy = DateTime.Today;
+        DateTime dtInicioMes = new(dtHoy.Year, dtHoy.Month, 1);
+        return strPeriodo switch
+        {
+            "7" => (dtHoy.AddDays(-6), dtHoy, "últimos 7 días"),
+            "90" => (dtHoy.AddDays(-89), dtHoy, "últimos 90 días"),
+            "365" => (dtHoy.AddDays(-364), dtHoy, "últimos 365 días"),
+            "mes" => (dtInicioMes, dtHoy, dtHoy.ToString("MMMM yyyy")),
+            "mesant" => (dtInicioMes.AddMonths(-1), dtInicioMes.AddDays(-1), dtInicioMes.AddMonths(-1).ToString("MMMM yyyy")),
+            "anio" => (new DateTime(dtHoy.Year, 1, 1), dtHoy, dtHoy.Year.ToString()),
+            _ => (dtHoy.AddDays(-27), dtHoy, "últimos 28 días")
+        };
+    }
+}

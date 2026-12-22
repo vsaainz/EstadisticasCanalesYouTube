@@ -1,0 +1,11 @@
+# Claves de Google (ID y secreto de cliente) y tokens de cada canal: NUNCA al repositorio
+Configuracion/
+# Datos descargados de YouTube Analytics (caché local)
+Datos/
+bin/
+obj/
+# El archivo de acceso que descarga Google Cloud (lleva el secreto del cliente)
+client_secret*.json
+# Visual Studio
+.vs/
+*.user

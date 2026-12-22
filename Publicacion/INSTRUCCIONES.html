@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sainziviwer · Cómo empezar</title>
+<style>
+  :root{ --bg:#f5f6f9; --card:#fff; --border:#e2e5ec; --text:#11141b; --muted:#5d6474; --brand:#ff0033; --ok:#0e9f6e; --warn:#b45309; --code:#eef0f5; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#0b0d12; --card:#13161d; --border:#262b37; --text:#eceef3; --muted:#9aa1b0; --ok:#34d399; --warn:#fbbf24; --code:#1d212b; } }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font:16px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif; }
+  .pagina{ max-width:860px; margin:0 auto; padding:40px 22px 80px; }
+  header{ display:flex; gap:16px; align-items:center; margin-bottom:10px; }
+  .logo{ width:56px; height:56px; border-radius:16px; background:linear-gradient(140deg,#ff0033,#c4002a); display:grid; place-items:center; flex:none; }
+  .logo svg{ width:24px; fill:#fff; margin-left:3px; }
+  h1{ margin:0; font-size:32px; letter-spacing:-.03em; }
+  .sub{ color:var(--muted); margin:2px 0 0; }
+  h2{ margin:46px 0 6px; font-size:24px; letter-spacing:-.02em; display:flex; gap:12px; align-items:center; }
+  h2 .parte{ background:var(--text); color:var(--bg); font-size:13px; font-weight:700; padding:3px 10px; border-radius:99px; letter-spacing:0; }
+  h3{ margin:26px 0 6px; font-size:18px; }
+  p{ margin:8px 0; }
+  .indice{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px 22px; margin:24px 0; }
+  .indice ol{ margin:6px 0 0; padding-left:22px; }
+  .indice a{ color:var(--text); }
+  ol.pasos{ list-style:none; counter-reset:paso; padding:0; margin:14px 0; }
+  ol.pasos > li{ counter-increment:paso; position:relative; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 18px 14px 62px; margin-bottom:10px; }
+  ol.pasos > li::before{ content:counter(paso); position:absolute; left:16px; top:14px; width:30px; height:30px; border-radius:50%; background:var(--brand); color:#fff; font-weight:700; display:grid; place-items:center; font-size:14px; }
+  ol.pasos ul{ margin:6px 0 0; padding-left:20px; }
+  .boton{ display:inline-block; background:var(--code); border:1px solid var(--border); border-radius:6px; padding:0 7px; font-weight:600; font-size:.93em; white-space:nowrap; }
+  code{ background:var(--code); border-radius:5px; padding:1px 6px; font-family:Consolas,monospace; font-size:.9em; }
+  pre{ background:var(--code); border-radius:10px; padding:12px 14px; overflow:auto; font-size:14px; }
+  .nota, .aviso, .bien{ border-radius:12px; padding:12px 16px; margin:14px 0; border:1px solid; }
+  .nota{ background:color-mix(in srgb,#4f46e5 7%,transparent); border-color:color-mix(in srgb,#4f46e5 30%,transparent); }
+  .aviso{ background:color-mix(in srgb,var(--warn) 8%,transparent); border-color:color-mix(in srgb,var(--warn) 35%,transparent); }
+  .bien{ background:color-mix(in srgb,var(--ok) 8%,transparent); border-color:color-mix(in srgb,var(--ok) 35%,transparent); }
+  a{ color:#4f46e5; }
+  @media (prefers-color-scheme: dark){ a{ color:#8b85ff; } }
+  table{ width:100%; border-collapse:collapse; margin:12px 0; background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; font-size:15px; }
+  th, td{ text-align:left; padding:10px 14px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th{ font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  tr:last-child td{ border-bottom:0; }
+  footer{ margin-top:60px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+<header>
+  <div class="logo"><svg viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z"/></svg></div>
+  <div>
+    <h1>Sainziviwer</h1>
+    <p class="sub">Tus estadísticas de YouTube en tu ordenador: ingresos, visitas, suscriptores y vídeos de todos tus canales.</p>
+  </div>
+</header>
+
+<p>Esta guía te lleva de cero a ver tus canales. Se tarda unos <b>15 minutos</b> la primera vez y no hace falta saber programar.
+Hay que hacer tres cosas:</p>
+
+<div class="indice">
+  <b>Índice</b>
+  <ol>
+    <li><a href="#requisitos">Qué necesitas</a></li>
+    <li><a href="#google">Parte A · Crear tu proyecto en Google Cloud</a> (sólo una vez)</li>
+    <li><a href="#abrir">Parte B · Abrir Sainziviwer</a></li>
+    <li><a href="#conectar">Parte C · Conectar tus canales</a></li>
+    <li><a href="#uso">Qué puedes ver</a></li>
+    <li><a href="#movil">Verla desde el móvil (opcional)</a></li>
+    <li><a href="#problemas">Si algo falla</a></li>
+    <li><a href="#privacidad">Privacidad y cómo borrarlo todo</a></li>
+  </ol>
+</div>
+
+<div class="nota"><b>¿Por qué hay que crear un proyecto de Google?</b> YouTube sólo enseña los ingresos y las estadísticas privadas
+de un canal a programas que el dueño del canal autoriza. Con tu propio proyecto de Google Cloud, la «llave» es tuya: nadie más
+(ni siquiera el autor de Sainziviwer) puede ver tus datos. Es gratis y no hace falta tarjeta.</div>
+
+<!-- ============================================================ -->
+<h2 id="requisitos">1 · Qué necesitas</h2>
+<ul>
+  <li>Un ordenador con <b>Windows 10 u 11 de 64 bits</b>. No hay que instalar nada más: Sainziviwer lleva todo dentro.</li>
+  <li>La <b>cuenta de Google</b> con la que entras a tu canal de YouTube (si tu canal es una <i>cuenta de marca</i>, la cuenta de Google que la gestiona).</li>
+  <li>Un navegador (Chrome, Edge, Firefox…).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="google"><span class="parte">PARTE A</span> Crear tu proyecto en Google Cloud</h2>
+<p>Sólo se hace una vez. Al final tendrás un archivo <code>client_secret_….json</code> que es la «llave» para que Sainziviwer pueda leer tu canal.
+Google Cloud puede salir en español o en inglés: entre paréntesis va el nombre en inglés.</p>
+
+<h3>A1 · Entrar en Google Cloud</h3>
+<ol class="pasos">
+  <li>Abre <a href="https://console.cloud.google.com/" target="_blank">console.cloud.google.com</a> y entra con tu cuenta de Google.</li>
+  <li>Si es la primera vez, elige tu país, marca que aceptas las Condiciones del Servicio y pulsa <span class="boton">Aceptar y continuar</span> (<i>Agree and continue</i>).
+    <br><span style="color:var(--muted)">Si te ofrece una «prueba gratuita» con tarjeta, no hace falta: ciérrala. Todo lo que usa Sainziviwer es gratis.</span></li>
+</ol>
+
+<h3>A2 · Crear el proyecto</h3>
+<ol class="pasos">
+  <li>Arriba a la izquierda, junto al logo de Google Cloud, pulsa el selector de proyectos (pone <i>Selecciona un proyecto</i> o el nombre de otro proyecto).</li>
+  <li>En la ventana que se abre, pulsa <span class="boton">Proyecto nuevo</span> (<i>New project</i>), arriba a la derecha.</li>
+  <li>En <b>Nombre del proyecto</b> escribe <code>Sainziviwer</code> (o el nombre que quieras). Deja la ubicación como esté y pulsa <span class="boton">Crear</span>.</li>
+  <li>Espera unos segundos a que salga la notificación y <b>asegúrate de que el proyecto está seleccionado</b> en el selector de arriba. Todo lo que sigue se hace dentro de él.</li>
+</ol>
+
+<h3>A3 · Activar las dos APIs de YouTube</h3>
+<ol class="pasos">
+  <li>Abre <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank">YouTube Data API v3</a>
+    (o en el menú ☰ → <b>APIs y servicios</b> → <b>Biblioteca</b>, y búscala) y pulsa <span class="boton">Habilitar</span> (<i>Enable</i>).</li>
+  <li>Abre <a href="https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com" target="_blank">YouTube Analytics API</a>
+    y pulsa también <span class="boton">Habilitar</span>.</li>
+</ol>
+<div class="nota">La primera da los datos públicos (vídeos, suscriptores). La segunda da los privados: ingresos, horas vistas, de dónde vienen las visitas…</div>
+
+<h3>A4 · Configurar la pantalla de permiso (Google Auth Platform)</h3>
+<p>Es la pantalla que te enseñará Google cuando conectes tu canal, preguntando si dejas a Sainziviwer leer tus datos.</p>
+<ol class="pasos">
+  <li>Abre <a href="https://console.cloud.google.com/auth/overview" target="_blank">Google Auth Platform</a>
+    (menú ☰ → <b>APIs y servicios</b> → <b>Pantalla de consentimiento de OAuth</b>) y pulsa <span class="boton">Comenzar</span> (<i>Get started</i>).</li>
+  <li><b>Información de la aplicación</b>: nombre <code>Sainziviwer</code> y como correo de asistencia, tu correo. <span class="boton">Siguiente</span>.</li>
+  <li><b>Público</b> (<i>Audience</i>): elige <b>Externo</b> (<i>External</i>). <span class="boton">Siguiente</span>.
+    <br><span style="color:var(--muted)">«Interno» sólo existe para empresas con Google Workspace. Externo no significa que sea pública: mientras esté «en prueba» sólo pueden usarla los correos que tú añadas.</span></li>
+  <li><b>Información de contacto</b>: tu correo. <span class="boton">Siguiente</span>.</li>
+  <li>Marca que aceptas la <b>Política de Datos de Usuario de los Servicios de las APIs de Google</b> y pulsa <span class="boton">Crear</span>.</li>
+</ol>
+
+<h3>A5 · Añadirte como usuario de prueba</h3>
+<ol class="pasos">
+  <li>En el menú de la izquierda de Google Auth Platform entra en <b>Público</b> (<i>Audience</i>).</li>
+  <li>Baja hasta <b>Usuarios de prueba</b> (<i>Test users</i>) y pulsa <span class="boton">+ Add users</span>.</li>
+  <li>Escribe el correo de la cuenta de Google de tu canal y pulsa <span class="boton">Guardar</span>.
+    <ul>
+      <li>¿Tienes canales en varias cuentas de Google? Añade todas.</li>
+      <li>¿Tu canal es una <b>cuenta de marca</b>? Añade el Gmail con el que entras a YouTube (no hace falta el de la marca).</li>
+    </ul>
+  </li>
+</ol>
+<div class="aviso">Si te saltas este paso, al conectar el canal Google dirá <b>«Acceso bloqueado: la aplicación no ha completado el proceso de verificación»</b> (error 403: access_denied).</div>
+
+<h3>A6 · Crear la llave (cliente OAuth) y descargarla</h3>
+<ol class="pasos">
+  <li>En el menú de la izquierda entra en <b>Clientes</b> (<i>Clients</i>) y pulsa <span class="boton">+ Crear cliente</span> (<i>Create client</i>).</li>
+  <li>En <b>Tipo de aplicación</b> elige <b>App de escritorio</b> (<i>Desktop app</i>). Es importante: <u>no</u> elijas «Aplicación web».</li>
+  <li>Nombre: <code>Sainziviwer PC</code> (da igual). Pulsa <span class="boton">Crear</span>.</li>
+  <li>En la ventana que sale pulsa <span class="boton">Descargar JSON</span> (<i>Download JSON</i>). Se guardará un archivo llamado algo como
+    <code>client_secret_1234-abcd.apps.googleusercontent.com.json</code>.
+    <br><span style="color:var(--muted)">Si cerraste la ventana: entra en el cliente desde <b>Clientes</b>, y en «Secretos del cliente» pulsa el icono de descarga.</span></li>
+</ol>
+<div class="aviso"><b>Trata ese archivo como una contraseña:</b> no lo subas a internet ni lo mandes a nadie. Sainziviwer guarda su contenido cifrado en tu ordenador.</div>
+<div class="bien">✅ Parte A terminada. No tendrás que volver a Google Cloud (salvo para añadir otro usuario de prueba).</div>
+
+<!-- ============================================================ -->
+<h2 id="abrir"><span class="parte">PARTE B</span> Abrir Sainziviwer</h2>
+<ol class="pasos">
+  <li><b>Descomprime</b> el .zip: botón derecho → <span class="boton">Extraer todo…</span>. Ponlo donde quieras, por ejemplo en <code>Documentos\Sainziviwer</code>.
+    <br><span style="color:var(--muted)">No lo abras desde dentro del .zip: no podría guardar tus datos.</span></li>
+  <li>Entra en la carpeta y haz doble clic en <b>Sainziviwer.exe</b>.</li>
+  <li>La primera vez Windows puede avisar con <b>«Windows protegió su PC»</b>: pulsa <span class="boton">Más información</span> y luego <span class="boton">Ejecutar de todas formas</span>.
+    Sale porque el programa no está firmado con un certificado de pago, no porque sea peligroso.</li>
+  <li>Se abre una <b>ventana negra</b> (es el motor de la app) y, a los pocos segundos, tu navegador en
+    <a href="http://localhost:5090">http://localhost:5090</a>. <b>No cierres la ventana negra</b> mientras uses Sainziviwer; para salir, ciérrala.</li>
+</ol>
+<div class="nota"><b>Truco:</b> botón derecho en <code>Sainziviwer.exe</code> → <i>Mostrar más opciones</i> → <i>Enviar a</i> → <i>Escritorio (crear acceso directo)</i>.
+Si haces doble clic con la app ya abierta, sólo abre otra pestaña del navegador.</div>
+
+<!-- ============================================================ -->
+<h2 id="conectar"><span class="parte">PARTE C</span> Conectar tus canales</h2>
+<ol class="pasos">
+  <li>En la app pulsa <span class="boton">Empezar</span> (o ve a <b>Canales</b>).</li>
+  <li>En el paso 1 pulsa <span class="boton">Seleccionar archivo</span> y elige el <code>client_secret_….json</code> que descargaste en la parte A.
+    <br><span style="color:var(--muted)">Otra forma: copia ese archivo dentro de la carpeta de Sainziviwer antes de abrirla y se carga solo.</span></li>
+  <li>Pulsa <span class="boton">Continuar con Google</span>.</li>
+  <li>Elige tu cuenta de Google. Si tienes varios canales (cuentas de marca), Google te pregunta cuál: <b>elige el canal</b>.</li>
+  <li>Saldrá <b>«Google no ha verificado esta aplicación»</b>. Es normal: la app es tuya (de tu proyecto) y no la has mandado a revisar.
+    Pulsa <span class="boton">Continuar</span> (a veces hay que pulsar antes <i>Configuración avanzada</i> → <i>Ir a Sainziviwer</i>).</li>
+  <li>En la lista de permisos <b>marca todas las casillas</b>, sobre todo la de <b>ingresos</b> (<i>informes monetarios de YouTube Analytics</i>). Pulsa <span class="boton">Continuar</span>.</li>
+  <li>Vuelves a Sainziviwer con el aviso <b>«Canal conectado»</b>. La primera vez lee todo el historial del canal: puede tardar 1-2 minutos.</li>
+  <li>¿Más canales? Pulsa <span class="boton">Continuar con Google</span> en la tarjeta <b>Añadir otro canal</b> y repite.</li>
+</ol>
+<div class="nota">Los permisos son <b>sólo de lectura</b>: Sainziviwer no puede subir, borrar ni cambiar nada de tus canales.</div>
+
+<h3>Los 7 días del modo «Prueba»</h3>
+<p>Mientras tu proyecto de Google esté en modo <b>Prueba</b>, Google caduca el acceso cada <b>7 días</b>. Cuando pase, el canal sale como
+<i>«hay que reconectar»</i>: pulsa otra vez <span class="boton">Continuar con Google</span> y elige ese canal.</p>
+<p>Para que no caduque, en Google Auth Platform → <b>Público</b> pulsa <span class="boton">Publicar aplicación</span> (<i>Publish app</i>) y confirma.
+Para uso propio no hace falta pasar la verificación de Google: seguirás viendo el aviso de «app no verificada» al conectar, y Google limita a 100 el número de usuarios.</p>
+
+<!-- ============================================================ -->
+<h2 id="uso">2 · Qué puedes ver</h2>
+<table>
+  <tr><th>Página</th><th>Qué enseña</th></tr>
+  <tr><td><b>Panel</b></td><td>Ingresos estimados, previsión del mes, RPM, CPM, visualizaciones, horas vistas, suscriptores, me gusta, comentarios y compartidos, comparados con el periodo anterior, con gráficas por día y por mes.</td></tr>
+  <tr><td><b>En directo</b></td><td>Visitas por minuto y por hora, suscriptores y últimos vídeos. Se actualiza solo cada minuto.</td></tr>
+  <tr><td><b>Vídeos</b></td><td>Todos tus vídeos con visitas, ingresos, horas, suscriptores ganados, me gusta y comentarios. Búsqueda, filtro de Shorts y 9 formas de ordenar.</td></tr>
+  <tr><td><b>Por meses y años</b></td><td>Todo el histórico desde que creaste el canal, por meses o por años.</td></tr>
+  <tr><td><b>Canales</b></td><td>Tus canales conectados, añadir o quitar canales y la moneda de los ingresos.</td></tr>
+</table>
+<p>Pulsa el nombre de un canal para ver su detalle: mejores vídeos, fuentes de tráfico, países y dispositivos.</p>
+<div class="nota"><b>Ingresos a 0:</b> YouTube sólo da ingresos de canales del <b>Programa de Partners</b> (monetizados) y si marcaste el permiso de ingresos.
+Los últimos 2-3 días siempre salen más bajos porque YouTube todavía no los ha cerrado.</div>
+
+<!-- ============================================================ -->
+<h2 id="movil">3 · Verla desde el móvil (opcional)</h2>
+<p>La app se adapta al móvil. Para abrirla desde el móvil conectado a <b>tu misma wifi</b>:</p>
+<ol class="pasos">
+  <li>Cierra la ventana negra si está abierta.</li>
+  <li>En la carpeta de Sainziviwer, haz clic en la barra de direcciones del Explorador, escribe <code>cmd</code> y pulsa Intro. En la ventana que sale escribe:
+    <pre>Sainziviwer.exe --urls http://0.0.0.0:5090</pre>
+    Si Windows pregunta por el Firewall, permite el acceso en <b>redes privadas</b>.</li>
+  <li>Busca la IP de tu PC: en esa misma ventana escribe <code>ipconfig</code> y apunta la «Dirección IPv4» (algo como <code>192.168.1.35</code>).</li>
+  <li>En el móvil abre <code>http://192.168.1.35:5090</code> (con tu IP).</li>
+</ol>
+<div class="aviso">La app no tiene usuario ni contraseña: mientras esté así, <b>cualquiera en tu wifi</b> puede ver tus estadísticas. Conectar canales nuevos hay que hacerlo desde el PC.</div>
+
+<!-- ============================================================ -->
+<h2 id="problemas">4 · Si algo falla</h2>
+<table>
+  <tr><th>Lo que pasa</th><th>Qué hacer</th></tr>
+  <tr><td>«Acceso bloqueado» / <code>error 403: access_denied</code></td><td>Tu correo no está en <b>Usuarios de prueba</b> (paso A5). Añádelo y vuelve a conectar.</td></tr>
+  <tr><td><code>redirect_uri_mismatch</code></td><td>Creaste el cliente como «Aplicación web». Crea otro de tipo <b>App de escritorio</b> (paso A6) y sube su JSON en <b>Canales → Ajustes</b>.</td></tr>
+  <tr><td>«…API has not been used in project… or it is disabled»</td><td>Falta activar una de las dos APIs (paso A3). Actívala, espera un par de minutos y pulsa <b>Actualizar</b>.</td></tr>
+  <tr><td>El canal sale «hay que reconectar» / <code>invalid_grant</code></td><td>Pasaron los 7 días del modo Prueba o retiraste el permiso. Vuelve a conectar con Google.</td></tr>
+  <tr><td>«La cuenta no tiene canal de YouTube»</td><td>En la pantalla de Google elegiste la cuenta personal y el canal es de una <b>cuenta de marca</b>: vuelve a conectar y elige el canal.</td></tr>
+  <tr><td>Los ingresos salen a 0</td><td>El canal no está monetizado, cobra a través de una network (MCN) o no marcaste la casilla de ingresos. Vuelve a conectar y márcala.</td></tr>
+  <tr><td>El navegador no se abre solo</td><td>Abre a mano <a href="http://localhost:5090">http://localhost:5090</a>.</td></tr>
+  <tr><td>La ventana negra se cierra nada más abrirla y el navegador enseña otra cosa</td><td>Otro programa usa el puerto 5090. Cámbialo en <code>appsettings.json</code> (<code>"Puerto": 5090</code>) por otro, por ejemplo 5095.</td></tr>
+  <tr><td>«Quota exceeded»</td><td>Google da 10.000 unidades al día gratis; Sainziviwer gasta muy pocas. Si pasa, espera al día siguiente.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="privacidad">5 · Privacidad y cómo borrarlo todo</h2>
+<ul>
+  <li>Sainziviwer funciona <b>sólo en tu ordenador</b>. No hay servidores, ni registro, ni estadísticas de uso. Sólo habla con las APIs de Google.</li>
+  <li>Tus accesos se guardan <b>cifrados</b> en la carpeta <code>Configuracion</code> y las estadísticas descargadas en <code>Datos</code>, dentro de la carpeta de la app.
+    Sólo tu usuario de Windows puede descifrarlos.</li>
+  <li><b>Para borrarlo todo:</b> borra la carpeta de Sainziviwer, quita el permiso en
+    <a href="https://myaccount.google.com/permissions" target="_blank">myaccount.google.com/permissions</a> y, si quieres, borra el proyecto en Google Cloud
+    (☰ → <b>IAM y administración</b> → <b>Configuración</b> → <span class="boton">Cerrar</span>).</li>
+</ul>
+
+<footer>
+  <b>Sainziviwer</b> · Hecha por <a href="https://www.youtube.com/channel/UCb24wrZoiqMG1btQRpYkEJg" target="_blank">@sainzgameryt</a>
+  · <a href="https://www.linkedin.com/in/victorsainz/" target="_blank">LinkedIn</a>
+  · <a href="https://github.com/vsaainz">github.com/vsaainz</a>
+  <br>Sainziviwer no está afiliada a YouTube ni a Google. Usa los Servicios de la API de YouTube: al usarla aceptas las
+  <a href="https://www.youtube.com/t/terms" target="_blank">Condiciones del Servicio de YouTube</a> y la
+  <a href="https://policies.google.com/privacy" target="_blank">Política de Privacidad de Google</a>.
+</footer>
+
+</div>
+</body>
+</html>

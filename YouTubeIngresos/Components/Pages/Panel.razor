@@ -1,0 +1,263 @@
+@page "/"
+@implements IDisposable
+@inject AlmacenService almacen
+@inject IngresosService ingresos
+@inject NavigationManager nav
+@inject EnDirectoService directo
+
+<PageTitle>Panel · Sainziviwer</PageTitle>
+
+@if (lstCanales.Count == 0)
+{
+    <div class="yt-hero">
+        <span class="mx-logo"><svg viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z" /></svg></span>
+        <h1>Tus ingresos de YouTube, en un sitio</h1>
+        <p>Conecta tus canales con tu cuenta de Google para ver ingresos, visitas, suscriptores y vídeos.</p>
+        @if (almacen.bClavesListas) { <BotonGoogle Grande="true" /> }
+        else { <a class="mx-btn mx-btn-primary" href="cuentas">Empezar</a> }
+    </div>
+    return;
+}
+
+<div class="mx-head">
+    <div>
+        <h1 class="mx-h1">Ingresos de YouTube</h1>
+        <p class="mx-sub">
+            @lstCanales.Count canal(es) conectado(s)
+            @if (ingresos.FuncionUltimaActualizacion() is DateTime dtUltima)
+            {
+                <span> · actualizado @dtUltima.ToString("dd/MM HH:mm")</span>
+            }
+        </p>
+    </div>
+    <div class="mx-actions">
+        <SelectorPeriodo @bind-Periodo="strPeriodo" />
+        <button class="mx-btn mx-btn-primary" disabled="@ingresos.bActualizando" @onclick="FuncionActualizar">
+            @(ingresos.bActualizando ? ingresos.strProgreso : "Actualizar desde YouTube")
+        </button>
+    </div>
+</div>
+
+
+@{
+    var lstIds = lstCanales.Select(c => c.CanalId).ToList();
+    var (dtDesde, dtHasta, strNombrePeriodo) = SelectorPeriodo.FuncionFechas(strPeriodo);
+    var lstDias = ingresos.FuncionDiasSumados(lstIds, dtDesde, dtHasta);
+    var resumen = IngresosService.FuncionResumir(lstDias);
+    // Mismo periodo justo antes, para comparar
+    var lstDiasAntes = ingresos.FuncionDiasSumados(lstIds, dtDesde.AddDays(-(dtHasta - dtDesde).Days - 1), dtDesde.AddDays(-1));
+    var resumenAntes = IngresosService.FuncionResumir(lstDiasAntes);
+    double dPrevision = ingresos.FuncionPrevisionMes(lstIds);
+    long iSuscriptores = lstCanales.Sum(c => c.iSuscriptores);
+    int iMonetizados = lstCanales.Count(c => ingresos.FuncionDatos(c.CanalId)?.bMonetizado == true);
+}
+
+@{
+    var lstCaducados = lstCanales.Where(c => ingresos.FuncionDatos(c.CanalId)?.strAviso.StartsWith("Error") == true).ToList();
+}
+@if (lstCaducados.Count > 0)
+{
+    <div class="mx-alert err" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span class="mx-grow">Hay que reconectar <b>@string.Join(", ", lstCaducados.Select(c => c.Titulo))</b>: Google caducó el acceso y sus datos no se actualizan.</span>
+        <a class="mx-btn mx-sm mx-btn-primary" href="cuentas">Reconectar</a>
+    </div>
+}
+
+@if (iMonetizados == 0 && lstCanales.Any(c => ingresos.FuncionDatos(c.CanalId) != null))
+{
+    <div class="mx-alert warn">YouTube no devuelve ingresos de ningún canal: sólo salen datos de los canales del Programa de Partners (monetizados) y con el permiso de ingresos concedido.</div>
+}
+
+
+@* ---------- En directo (resumen) ---------- *@
+<a class="mx-card yt-tarjetaVivo" href="directo">
+    <span class="yt-vivo">EN DIRECTO</span>
+    <div><b>@directo.FuncionVisitasUltimas(TimeSpan.FromMinutes(60)).iVisitas.ToString("N0")</b><span class="mx-muted"> visitas en los últimos 60 min</span></div>
+    <div><b>@directo.FuncionVisitasUltimas(TimeSpan.FromHours(48)).iVisitas.ToString("N0")</b><span class="mx-muted"> en 48 h</span></div>
+    <div><b>@iSuscriptores.ToString("N0")</b><span class="mx-muted"> suscriptores</span></div>
+    <span class="mx-muted mx-small">ver en directo →</span>
+</a>
+
+<div class="mx-stats">
+    <div class="mx-stat yt-destacado">
+        <span>Ingresos estimados · @strNombrePeriodo</span>
+        <b>@Dinero(resumen.dIngresos)</b>
+        <Variacion dActual="resumen.dIngresos" dAnterior="resumenAntes.dIngresos" />
+    </div>
+    <div class="mx-stat">
+        <span>Previsión de este mes</span>
+        <b>@Dinero(dPrevision)</b>
+        <small class="mx-muted">media diaria × @DateTime.DaysInMonth(DateTime.Today.Year, DateTime.Today.Month) días</small>
+    </div>
+    <div class="mx-stat">
+        <span>RPM (lo que te queda por 1.000 vistas)</span>
+        <b>@Dinero(resumen.dRpm)</b>
+        <Variacion dActual="resumen.dRpm" dAnterior="resumenAntes.dRpm" />
+    </div>
+    <div class="mx-stat">
+        <span>CPM (lo que paga el anunciante)</span>
+        <b>@Dinero(resumen.dCpm)</b>
+        <small class="mx-muted">por 1.000 reproducciones con anuncio</small>
+    </div>
+    <div class="mx-stat">
+        <span>Visualizaciones</span>
+        <b>@GraficaBarras.Abreviar(resumen.iVisualizaciones)</b>
+        <Variacion dActual="resumen.iVisualizaciones" dAnterior="resumenAntes.iVisualizaciones" />
+    </div>
+    <div class="mx-stat">
+        <span>Horas vistas</span>
+        <b>@GraficaBarras.Abreviar(resumen.dHorasVistas)</b>
+        <Variacion dActual="resumen.dHorasVistas" dAnterior="resumenAntes.dHorasVistas" />
+    </div>
+    <div class="mx-stat">
+        <span>Suscriptores</span>
+        <b>@GraficaBarras.Abreviar(iSuscriptores)</b>
+        <small class="mx-muted">@(resumen.iSuscriptoresNetos >= 0 ? "+" : "")@resumen.iSuscriptoresNetos.ToString("N0") en el periodo</small>
+    </div>
+</div>
+
+
+<div class="mx-stats" style="margin-top:12px">
+    <div class="mx-stat"><span>Duración media por visualización</span><b>@Duracion(resumen.dSegundosMedios)</b>
+        <Variacion dActual="resumen.dSegundosMedios" dAnterior="resumenAntes.dSegundosMedios" /></div>
+    <div class="mx-stat"><span>Suscriptores ganados</span><b>+@resumen.iSuscriptoresGanados.ToString("N0")</b>
+        <Variacion dActual="resumen.iSuscriptoresGanados" dAnterior="resumenAntes.iSuscriptoresGanados" /></div>
+    <div class="mx-stat"><span>Suscriptores perdidos</span><b>-@resumen.iSuscriptoresPerdidos.ToString("N0")</b>
+        <small class="mx-muted">@(resumen.iSuscriptoresGanados > 0 ? (resumen.iSuscriptoresPerdidos * 100.0 / resumen.iSuscriptoresGanados).ToString("0") + "% de los ganados" : "")</small></div>
+    <div class="mx-stat"><span title="Me gusta nuevos menos los quitados (YouTube también retira los de bots)">Me gusta netos</span><b>@GraficaBarras.Abreviar(resumen.iMeGusta)</b>
+        <Variacion dActual="resumen.iMeGusta" dAnterior="resumenAntes.iMeGusta" /></div>
+    <div class="mx-stat"><span>Comentarios</span><b>@GraficaBarras.Abreviar(resumen.iComentarios)</b>
+        <Variacion dActual="resumen.iComentarios" dAnterior="resumenAntes.iComentarios" /></div>
+    <div class="mx-stat"><span>Compartidos</span><b>@GraficaBarras.Abreviar(resumen.iCompartidos)</b>
+        <Variacion dActual="resumen.iCompartidos" dAnterior="resumenAntes.iCompartidos" /></div>
+</div>
+
+<div class="mx-grid2" style="margin-top:14px">
+    <div class="mx-card">
+        <h3 class="mx-h3">Ingresos por día</h3>
+        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.dIngresos)" Color="#10b981" Titulo="Ingresos por día" Formato="@(d => Dinero(d))"
+                       TextoVacio="Sin ingresos en este periodo." />
+        <div class="mx-muted mx-small">Los 2-3 últimos días salen más bajos: YouTube todavía no los ha cerrado.</div>
+    </div>
+    <div class="mx-card">
+        <h3 class="mx-h3">Visualizaciones por día</h3>
+        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.iVisualizaciones)" Color="#6366f1" Titulo="Visualizaciones por día" TextoVacio="Sin visualizaciones en este periodo." />
+    </div>
+    <div class="mx-card">
+        <h3 class="mx-h3">Suscriptores ganados por día</h3>
+        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.iSuscriptoresGanados)" Color="#ec4899" Titulo="Suscriptores ganados por día" TextoVacio="Sin datos." />
+    </div>
+    <div class="mx-card">
+        <h3 class="mx-h3">Horas vistas por día</h3>
+        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.dHorasVistas)" Color="#f59e0b" Titulo="Horas vistas por día" TextoVacio="Sin datos." />
+    </div>
+</div>
+
+<div class="mx-card" style="margin-top:14px">
+    <h3 class="mx-h3">Ingresos por mes</h3>
+    <GraficaBarras Puntos="@PuntosMes(lstIds)" Color="#10b981" Titulo="Ingresos por mes" Formato="@(d => Dinero(d))" TextoVacio="Sin datos." />
+</div>
+
+@* ---------- Tabla por canal ---------- *@
+<div class="mx-card" style="margin-top:14px">
+    <h3 class="mx-h3">Por canal · @strNombrePeriodo</h3>
+    <div class="mx-table-wrap">
+        <table class="mx-table">
+            <thead>
+                <tr>
+                    <th>Canal</th><th class="opc">Cuenta</th>
+                    <th class="num">Ingresos</th><th class="num opc">Previsión mes</th><th class="num">RPM</th><th class="num opc">CPM</th>
+                    <th class="num">Visualizaciones</th><th class="num opc">Horas</th><th class="num opc">Subs. netos</th><th class="num">Suscriptores</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var fila in lstCanales.Select(c => (canal: c, res: IngresosService.FuncionResumir(ingresos.FuncionDiasSumados(new[] { c.CanalId }, dtDesde, dtHasta))))
+                                                 .OrderByDescending(f => f.res.dIngresos).ThenByDescending(f => f.res.iVisualizaciones))
+                {
+                    var datos = ingresos.FuncionDatos(fila.canal.CanalId);
+                    string strId = fila.canal.CanalId;
+                    <tr class="yt-fila" @onclick="@(() => nav.NavigateTo($"canal/{strId}"))">
+                        <td>
+                            <div class="mx-row" style="flex-wrap:nowrap">
+                                <img class="yt-mini" src="@fila.canal.Miniatura" alt="" />
+                                <b class="mx-ellipsis">@fila.canal.Titulo</b>
+                                @if (datos == null) { <span class="mx-pill">sin leer</span> }
+                                else if (datos.bMonetizado && datos.lstDias.Any(d => d.dIngresos > 0)) { <span class="mx-pill ok">con ingresos</span> }
+                                else { <span class="mx-pill" title="@datos.strAviso">sin ingresos</span> }
+                            </div>
+                        </td>
+                        <td class="mx-muted mx-ellipsis opc">@fila.canal.CuentaGoogle</td>
+                        <td class="num"><b>@Dinero(fila.res.dIngresos)</b></td>
+                        <td class="num opc">@Dinero(ingresos.FuncionPrevisionMes(new[] { strId }))</td>
+                        <td class="num">@Dinero(fila.res.dRpm)</td>
+                        <td class="num opc">@Dinero(fila.res.dCpm)</td>
+                        <td class="num">@fila.res.iVisualizaciones.ToString("N0")</td>
+                        <td class="num opc">@fila.res.dHorasVistas.ToString("N0")</td>
+                        <td class="num opc">@fila.res.iSuscriptoresNetos.ToString("N0")</td>
+                        <td class="num">@fila.canal.iSuscriptores.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><b>Total</b></td><td class="opc"></td>
+                    <td class="num"><b>@Dinero(resumen.dIngresos)</b></td>
+                    <td class="num opc"><b>@Dinero(dPrevision)</b></td>
+                    <td class="num">@Dinero(resumen.dRpm)</td>
+                    <td class="num opc">@Dinero(resumen.dCpm)</td>
+                    <td class="num">@resumen.iVisualizaciones.ToString("N0")</td>
+                    <td class="num opc">@resumen.dHorasVistas.ToString("N0")</td>
+                    <td class="num opc">@resumen.iSuscriptoresNetos.ToString("N0")</td>
+                    <td class="num">@iSuscriptores.ToString("N0")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="mx-muted mx-small">Pulsa un canal para ver su detalle.</div>
+</div>
+
+@code {
+    private List<CanalConectado> lstCanales = new();
+    private string strPeriodo = "28";
+
+    protected override void OnInitialized()
+    {
+        lstCanales = almacen.Canales;
+        ingresos.OnCambio += FuncionAlCambiar;
+        almacen.OnCambio += FuncionAlCambiar;
+        directo.OnCambio += FuncionAlCambiar;
+        ingresos.FuncionRefrescarSiCaducado();
+    }
+
+    private void FuncionAlCambiar() { lstCanales = almacen.Canales; _ = InvokeAsync(StateHasChanged); }
+
+    public void Dispose()
+    {
+        ingresos.OnCambio -= FuncionAlCambiar;
+        almacen.OnCambio -= FuncionAlCambiar;
+        directo.OnCambio -= FuncionAlCambiar;
+    }
+
+    private async Task FuncionActualizar()
+    {
+        var tarea = ingresos.FuncionActualizarAsync();
+        StateHasChanged();
+        await tarea;
+    }
+
+    private string Dinero(double d) => Formatos.FuncionDinero(d, almacen.Claves.Moneda);
+
+    /// <summary>Segundos → «2:35» o «1:02:10».</summary>
+    private static string Duracion(double dSegundos)
+    {
+        var ts = TimeSpan.FromSeconds(Math.Round(dSegundos));
+        return ts.TotalHours >= 1 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
+    }
+
+
+    private static List<GraficaBarras.Punto> PuntosDia(List<DiaCanal> lstDias, Func<DiaCanal, double> valor) =>
+        lstDias.Select(d => new GraficaBarras.Punto(d.dtDia.ToString("ddd dd/MM/yyyy"), d.dtDia.ToString("dd/MM"), valor(d))).ToList();
+
+    private List<GraficaBarras.Punto> PuntosMes(List<string> lstIds) =>
+        ingresos.FuncionPorMes(lstIds).Select(m => new GraficaBarras.Punto(m.dtMes.ToString("MMMM yyyy"), m.dtMes.ToString("MMM yy"), m.resumen.dIngresos)).ToList();
+}

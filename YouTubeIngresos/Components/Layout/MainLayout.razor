@@ -1,0 +1,94 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AlmacenService almacen
+
+@* PC: menú lateral con los canales abajo. Móvil: barra arriba y pestañas abajo (como una app). *@
+<div class="mx-app">
+    <aside class="mx-side">
+        <a class="mx-brand" href="">
+            <span class="mx-logo"><svg viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z" /></svg></span>
+            <div>
+                <b>Sainziviwer</b>
+                <small>todos tus canales en un sitio</small>
+            </div>
+        </a>
+
+        <nav class="mx-nav">
+            @foreach (var e in lstEnlaces)
+            {
+                <NavLink class="mx-link" href="@e.strRuta" Match="@(e.strRuta == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                    <svg viewBox="0 0 24 24">@((MarkupString)e.strIcono)</svg>
+                    @e.strNombre
+                </NavLink>
+            }
+        </nav>
+
+        @if (lstCanales.Count > 0)
+        {
+            <div class="mx-side-canales">
+                <div class="mx-side-titulo">Tus canales</div>
+                @foreach (var c in lstCanales.OrderByDescending(c => c.iSuscriptores))
+                {
+                    <a class="mx-side-canal" href="canal/@c.CanalId"><img class="yt-mini" src="@c.Miniatura" alt="" /><span>@c.Titulo</span></a>
+                }
+            </div>
+        }
+        <Creditos Clase="@(lstCanales.Count == 0 ? "abajo" : "")" />
+    </aside>
+
+    <header class="mx-topbar">
+        <a class="mx-brand" href="">
+            <span class="mx-logo"><svg viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z" /></svg></span>
+            <b>Sainziviwer</b>
+        </a>
+        <a href="cuentas" class="mx-row" style="gap:0">
+            @foreach (var c in lstCanales.Take(3))
+            {
+                <img class="yt-mini" src="@c.Miniatura" alt="@c.Titulo" style="margin-left:-6px;box-shadow:0 0 0 2px var(--bg)" />
+            }
+        </a>
+    </header>
+
+    <main class="mx-main">
+        @Body
+        <footer class="yt-pie">
+            <span><b>Sainziviwer</b> · tus estadísticas de YouTube, en tu ordenador</span>
+            <Creditos Completo="true" />
+        </footer>
+    </main>
+
+    <nav class="mx-tabbar">
+        @foreach (var e in lstEnlaces)
+        {
+            <NavLink class="mx-link" href="@e.strRuta" Match="@(e.strRuta == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                <svg viewBox="0 0 24 24">@((MarkupString)e.strIcono)</svg>
+                @e.strCorto
+            </NavLink>
+        }
+    </nav>
+</div>
+
+@code {
+    private record Enlace(string strRuta, string strNombre, string strCorto, string strIcono);
+
+    // Iconos de trazo (24×24) dibujados a mano para no depender de librerías
+    private static readonly List<Enlace> lstEnlaces = new()
+    {
+        new("", "Panel", "Panel", "<rect x='3' y='3' width='7' height='9' rx='2'/><rect x='14' y='3' width='7' height='5' rx='2'/><rect x='14' y='12' width='7' height='9' rx='2'/><rect x='3' y='16' width='7' height='5' rx='2'/>"),
+        new("directo", "En directo", "Directo", "<circle cx='12' cy='12' r='2'/><path d='M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2'/>"),
+        new("videos", "Vídeos", "Vídeos", "<rect x='2.5' y='5' width='19' height='14' rx='3'/><path d='M10 9.5v5l4.5-2.5z'/>"),
+        new("meses", "Por meses y años", "Histórico", "<path d='M4 20V10M10 20V4M16 20v-7M22 20H2'/>"),
+        new("cuentas", "Canales", "Canales", "<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c0-3.6 3-5.5 6.5-5.5s6.5 1.9 6.5 5.5'/><path d='M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.5 2.3 3.5 5.2'/>"),
+    };
+
+    private List<CanalConectado> lstCanales = new();
+
+    protected override void OnInitialized()
+    {
+        lstCanales = almacen.Canales;
+        almacen.OnCambio += FuncionAlCambiar;
+    }
+
+    private void FuncionAlCambiar() { lstCanales = almacen.Canales; _ = InvokeAsync(StateHasChanged); }
+    public void Dispose() => almacen.OnCambio -= FuncionAlCambiar;
+}
