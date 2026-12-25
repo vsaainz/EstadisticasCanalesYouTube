@@ -1,0 +1,44 @@
+@* Toda la historia de un vistazo: cada fila es un año y cada casilla un mes; más oscura = más.
+   El nombre del año es un botón que lo abre abajo. *@
+<div class="mapa" role="table" aria-label="@Titulo">
+    <div class="mapa-fila mapa-cabeza" role="row">
+        <span role="columnheader"></span>
+        @foreach (string strMes in arrMeses) { <span role="columnheader">@strMes</span> }
+        <span role="columnheader" class="mapa-total">Año</span>
+    </div>
+    @foreach (var anio in Meses.GroupBy(m => m.dtMes.Year).OrderByDescending(g => g.Key))
+    {
+        int iAnio = anio.Key;
+        <div class="mapa-fila @(strElegido == iAnio.ToString() ? "elegida" : "")" role="row">
+            <span role="rowheader"><button @onclick="() => AlElegir.InvokeAsync(iAnio.ToString())" title="Ver los meses de @iAnio">@iAnio</button></span>
+            @for (int i = 1; i <= 12; i++)
+            {
+                var mes = anio.FirstOrDefault(m => m.dtMes.Month == i);
+                double d = mes.resumen == null ? 0 : Valor(mes.resumen);
+                <span role="cell" class="mapa-mes n@(Nivel(d))" data-globo="@(d > 0 ? $"{mes.dtMes:MMMM yyyy}\n{Formato(d)}" : null)">@(d > 0 ? GraficaBarras.Abreviar(d) : "")</span>
+            }
+            <span role="cell" class="mapa-total">@FormatoTotal(ValorAnio(anio.Select(m => m.resumen).ToList()))</span>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly string[] arrMeses = { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic" };
+
+    [Parameter] public List<(DateTime dtMes, ResumenPeriodo resumen)> Meses { get; set; } = new();
+    [Parameter] public Func<ResumenPeriodo, double> Valor { get; set; } = r => r.dIngresos;
+    /// <summary>Cómo se junta un año (suma, o media ponderada en el RPM).</summary>
+    [Parameter] public Func<List<ResumenPeriodo>, double> ValorAnio { get; set; } = lst => lst.Sum(r => r.dIngresos);
+    [Parameter] public Func<double, string> Formato { get; set; } = d => d.ToString("N0");
+    [Parameter] public Func<double, string> FormatoTotal { get; set; } = GraficaBarras.Abreviar;
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public string strElegido { get; set; } = "";
+    [Parameter] public EventCallback<string> AlElegir { get; set; }
+
+    /// <summary>Tono de 0 (nada) a 6 (el mejor mes).</summary>
+    private int Nivel(double d)
+    {
+        double dMax = Meses.Count == 0 ? 0 : Meses.Max(m => Valor(m.resumen));
+        return d <= 0 || dMax <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(d / dMax * 6), 1, 6);
+    }
+}

@@ -1,0 +1,120 @@
+@* El patio de butacas: la cifra del periodo en la pantalla y, delante, el público repartido.
+   Cada butaca ocupada vale siempre lo mismo (se dice debajo) y lleva el color de quien la llena.
+   Las vacías son las que faltan para igualar el periodo anterior. *@
+<div class="patio">
+    <div class="pantalla">@ChildContent</div>
+    @if (bCargando || dTotal <= 0)
+    {
+        @Dibujar(true, new int[Sectores.Count], 96)
+        @Dibujar(false, new int[Sectores.Count], 96)
+        <p class="patio-nota">@(bCargando ? "Acomodando al público: leyendo de YouTube…" : TextoVacio)</p>
+    }
+    else
+    {
+        var (dUnidad, arrOcupadas, iVacias) = FuncionRepartir();
+        @Dibujar(true, arrOcupadas, iVacias)
+        @Dibujar(false, arrOcupadas, iVacias)
+        <p class="patio-nota">
+            Cada butaca son <b>@FormatoUnidad(dUnidad)</b>.
+            @if (iVacias > 0) { <span>@(iVacias == 1 ? "La vacía es la que falta" : $"Las {iVacias} vacías son las que faltan") para igualar el periodo anterior.</span> }
+            else if (dAntes > 0)
+            {
+                int iDeMas = (int)Math.Round((dTotal - dAntes) / dUnidad);
+                <span>Sala llena: @(iDeMas < 1 ? "casi lo mismo que en" : iDeMas == 1 ? "una butaca más que en" : $"{iDeMas} butacas más que en") el periodo anterior.</span>
+            }
+        </p>
+    }
+</div>
+
+@code {
+    /// <summary>Un grupo de butacas: un canal en el panel, un vídeo en la página de un canal.</summary>
+    public record Sector(string strNombre, string strColor, double dValor);
+
+    [Parameter] public List<Sector> Sectores { get; set; } = new();
+    /// <summary>Total del periodo anterior (0 = no hay con qué comparar).</summary>
+    [Parameter] public double dAntes { get; set; }
+    [Parameter] public bool bCargando { get; set; }
+    [Parameter] public string TextoVacio { get; set; } = "Sala vacía: no hay datos en este periodo.";
+    [Parameter] public Func<double, string> Formato { get; set; } = d => d.ToString("N0");
+    [Parameter] public Func<double, string> FormatoUnidad { get; set; } = d => d.ToString("N0");
+    /// <summary>true si la unidad puede bajar de 1 (dinero).</summary>
+    [Parameter] public bool bDecimales { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private double dTotal => Sectores.Sum(s => Math.Max(0, s.dValor));
+
+    /// <summary>Elige cuánto vale una butaca (1, 2, 5, 10, 20…) para que salgan entre 90 y 230, y cuántas tocan a cada uno.</summary>
+    private (double dUnidad, int[] arrOcupadas, int iVacias) FuncionRepartir()
+    {
+        double dMayor = Math.Max(dTotal, dAntes), dUnidad = bDecimales ? 0.01 : 1;
+        foreach (double dPaso in FuncionPasos()) { dUnidad = dUnidad * dPaso; if (dMayor / dUnidad <= 230) break; }
+
+        int iOcupadas = Math.Max(1, (int)Math.Round(dTotal / dUnidad));
+        var arrExactas = Sectores.Select(s => Math.Max(0, s.dValor) / dTotal * iOcupadas).ToArray();
+        var arr = arrExactas.Select(d => (int)Math.Floor(d)).ToArray();
+        // Las que sobran del redondeo van a quien más cerca estaba de otra butaca: la suma siempre cuadra
+        foreach (int i in Enumerable.Range(0, arr.Length).OrderByDescending(i => arrExactas[i] - arr[i]).Take(iOcupadas - arr.Sum())) arr[i]++;
+        return (dUnidad, arr, Math.Max(0, (int)Math.Round(dAntes / dUnidad) - iOcupadas));
+    }
+
+    private static IEnumerable<double> FuncionPasos() { yield return 1; while (true) { yield return 2; yield return 2.5; yield return 2; } }
+
+    private RenderFragment Dibujar(bool bPc, int[] arrOcupadas, int iVacias) => __builder =>
+    {
+        double dAncho = bPc ? 860 : 400;
+        int iTotal = arrOcupadas.Sum() + iVacias;
+        // Filas: pocas y largas en PC, más y cortas en móvil. Cada fila tiene un poco más de sitio que la de delante.
+        int iFilas = Math.Clamp((int)Math.Round(Math.Sqrt(iTotal / (bPc ? 3.6 : 1.15))), 1, 14);
+        double dBase = Math.Max(1, iTotal / (double)iFilas - (iFilas - 1) / 2.0 * 0.8);
+        var arrFilas = new int[iFilas];
+        for (int f = 0, iPuestas = 0; f < iFilas; f++)
+        {
+            double dHasta = (f + 1) * dBase + f * (f + 1) / 2.0 * 0.8;
+            arrFilas[f] = f == iFilas - 1 ? iTotal - iPuestas : Math.Max(0, (int)Math.Round(dHasta) - iPuestas);
+            iPuestas += arrFilas[f];
+        }
+        int iMasLarga = Math.Max(1, arrFilas.Max());
+        double dPasillo = bPc ? 1.1 : 0.7;
+        double dPaso = Math.Min(bPc ? 34 : 30, dAncho / (iMasLarga + dPasillo * 2 + 0.6));
+        double dCurva = bPc ? 40 : 18, dFila = dPaso * 0.98;
+        double dAlto = dCurva + iFilas * dFila + 6;
+
+        // Sitio de cada butaca (fila curvada hacia la pantalla y dos pasillos)
+        var lstSitios = new List<(double x, double y, double giro, int fila)>();
+        for (int f = 0; f < iFilas; f++)
+            for (int i = 0; i < arrFilas[f]; i++)
+            {
+                double u = i - (arrFilas[f] - 1) / 2.0;
+                double dPas = Math.Abs(u) > arrFilas[f] * 0.27 ? Math.Sign(u) * dPasillo : 0;
+                double x = (u + dPas) * dPaso, t = x / (dAncho / 2);
+                lstSitios.Add((dAncho / 2 + x, dCurva + dFila * (f + 0.5) - dCurva * t * t, -t * (bPc ? 10 : 6), f));
+            }
+        // Las vacías, atrás y por los lados; las ocupadas, por sectores de izquierda a derecha
+        var lstVacias = lstSitios.OrderByDescending(s => s.fila).ThenByDescending(s => Math.Abs(s.x - dAncho / 2)).Take(iVacias).ToList();
+        var lstOcupadas = lstSitios.Except(lstVacias).OrderBy(s => s.x).ThenBy(s => s.fila).ToList();
+        int iDesde = 0;
+        <svg class="butacas @(bPc ? "solo-pc" : "solo-movil")" viewBox="0 0 @F(dAncho) @F(dAlto)" role="img" aria-label="@Descripcion()">
+            @for (int i = 0; i < Sectores.Count; i++)
+            {
+                var s = Sectores[i];
+                <g class="sector" style="color:@s.strColor" data-globo="@($"{s.strNombre}\n{Formato(s.dValor)} · {s.dValor / Math.Max(1e-9, dTotal) * 100:0.#} %")">
+                    @((MarkupString)string.Concat(lstOcupadas.Skip(iDesde).Take(arrOcupadas[i]).Select(p => Butaca(p.x, p.y, p.giro, dPaso * 0.8, true))))
+                </g>
+                iDesde += arrOcupadas[i];
+            }
+            <g class="sector-vacio">@((MarkupString)string.Concat(lstVacias.Select(p => Butaca(p.x, p.y, p.giro, dPaso * 0.8, false))))</g>
+        </svg>
+    };
+
+    private string Descripcion() => dTotal <= 0 ? "Sala vacía" : string.Join(", ", Sectores.Select(s => $"{s.strNombre}: {Formato(s.dValor)}"));
+
+    // Una butaca vista desde atrás: respaldo redondeado y el borde del asiento
+    private static string Butaca(double x, double y, double dGiro, double w, bool bOcupada)
+    {
+        string strRespaldo = $"<rect x='{F(-w / 2)}' y='{F(-w * 0.46)}' width='{F(w)}' height='{F(w * 0.86)}' rx='{F(w * 0.3)}'/>";
+        return $"<g transform='translate({F(x)} {F(y)}) rotate({F(dGiro)})'>{strRespaldo}" +
+               (bOcupada ? $"<rect class='brazo' x='{F(-w / 2)}' y='{F(w * 0.12)}' width='{F(w)}' height='{F(w * 0.28)}' rx='{F(w * 0.12)}'/>" : "") + "</g>";
+    }
+
+    private static string F(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

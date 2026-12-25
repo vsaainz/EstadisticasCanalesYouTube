@@ -1,9 +1,9 @@
 @* Tabla de los últimos 13 meses, del más reciente al más antiguo. *@
-<div class="mx-table-wrap">
-    <table class="mx-table">
+<div class="tabla-marco">
+    <table class="tabla">
         <thead>
-            <tr><th>Mes</th><th class="num">Ingresos</th><th class="num">vs. mes anterior</th><th class="num">RPM</th><th class="num">CPM</th>
-                <th class="num">Visualizaciones</th><th class="num">Horas</th><th class="num">Subs. netos</th></tr>
+            <tr><th>Mes</th><th class="num">Ingresos</th><th class="num">Frente al anterior</th><th class="num opc">RPM</th><th class="num opc">CPM</th>
+                <th class="num">Visitas</th><th class="num opc">Horas</th><th class="num opc">Suscriptores netos</th></tr>
         </thead>
         <tbody>
             @for (int i = lstMeses.Count - 1; i >= 0; i--)
@@ -12,21 +12,21 @@
                 double dAnterior = i > 0 ? lstMeses[i - 1].resumen.dIngresos : 0;
                 bool bMesActual = dtMes.Year == DateTime.Today.Year && dtMes.Month == DateTime.Today.Month;
                 <tr>
-                    <td><b>@dtMes.ToString("MMMM yyyy")</b>@if (bMesActual) { <span class="mx-pill" style="margin-left:6px">en curso</span> }</td>
+                    <td><b>@dtMes.ToString("MMMM yyyy")</b>@if (bMesActual) { <span class="etiqueta">en curso</span> }</td>
                     <td class="num"><b>@Formatos.FuncionDinero(res.dIngresos, strMoneda)</b></td>
                     <td class="num">
                         @if (dAnterior > 0 && !bMesActual)
                         {
                             double dPorc = (res.dIngresos - dAnterior) / dAnterior * 100;
-                            <span class="yt-var @(dPorc >= 0 ? "sube" : "baja")">@(dPorc >= 0 ? "▲" : "▼") @Math.Abs(dPorc).ToString("0.#")%</span>
+                            <span class="variacion @(dPorc >= 0 ? "sube" : "baja")">@(dPorc >= 0 ? "▲" : "▼") @Math.Abs(dPorc).ToString("0.#") %</span>
                         }
-                        else { <span class="mx-muted">—</span> }
+                        else { <span class="apagado">—</span> }
                     </td>
-                    <td class="num">@Formatos.FuncionDinero(res.dRpm, strMoneda)</td>
-                    <td class="num">@Formatos.FuncionDinero(res.dCpm, strMoneda)</td>
+                    <td class="num opc">@Formatos.FuncionDinero(res.dRpm, strMoneda)</td>
+                    <td class="num opc">@Formatos.FuncionDinero(res.dCpm, strMoneda)</td>
                     <td class="num">@res.iVisualizaciones.ToString("N0")</td>
-                    <td class="num">@res.dHorasVistas.ToString("N0")</td>
-                    <td class="num">@res.iSuscriptoresNetos.ToString("N0")</td>
+                    <td class="num opc">@res.dHorasVistas.ToString("N0")</td>
+                    <td class="num opc">@res.iSuscriptoresNetos.ToString("N0")</td>
                 </tr>
             }
         </tbody>

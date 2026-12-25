@@ -48,7 +48,7 @@ public class GoogleAuthService
     public string strRedireccion => $"http://127.0.0.1:{iPuerto}/google/callback";
 
     /// <summary>Crea la URL de login de Google para conectar un canal nuevo.</summary>
-    public string FuncionUrlLogin()
+    public virtual string FuncionUrlLogin()
     {
         // Limpieza de logins abandonados
         foreach (var kv in dicLoginsPendientes.Where(kv => kv.Value.dtCreado < DateTime.Now.AddMinutes(-15)).ToList())
@@ -102,7 +102,7 @@ public class GoogleAuthService
     }
 
     /// <summary>Token de acceso válido para un canal (lo renueva con el refresh token si ha caducado).</summary>
-    public async Task<string> FuncionTokenAccesoAsync(CanalConectado canal)
+    public virtual async Task<string> FuncionTokenAccesoAsync(CanalConectado canal)
     {
         if (dicTokens.TryGetValue(canal.CanalId, out var guardado) && guardado.dtCaduca > DateTime.Now.AddMinutes(2))
             return guardado.strToken;

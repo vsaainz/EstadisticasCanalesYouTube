@@ -1,9 +1,9 @@
 @* «Hecha por @sainzgameryt» con enlaces a YouTube, LinkedIn y correo. Los datos salen de appsettings.json → "Autor". *@
 @inject IConfiguration configuracion
 
-<div class="yt-creditos @Clase">
+<div class="autor @Clase">
     <span>Hecha por <a href="@strYouTube" target="_blank" rel="noopener"><b>@strUsuario</b></a></span>
-    <span class="yt-creditos-iconos">
+    <span class="autor-iconos">
         @if (strYouTube != "")
         {
             <a href="@strYouTube" target="_blank" rel="noopener" title="Canal de YouTube" aria-label="YouTube">
@@ -25,7 +25,7 @@
     </span>
     @if (Completo && strCorreo != "")
     {
-        <a class="yt-creditos-correo" href="mailto:@strCorreo">@strCorreo</a>
+        <a class="autor-correo" href="mailto:@strCorreo">@strCorreo</a>
     }
 </div>
 

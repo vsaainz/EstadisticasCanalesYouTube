@@ -8,36 +8,49 @@
 
 @if (canal == null)
 {
-    <div class="mx-card mx-empty">Este canal no está conectado. <a href="cuentas">Ver canales</a></div>
+    <div class="vacio"><p>Este canal no está conectado.</p><a class="boton" href="cuentas">Ver canales</a></div>
     return;
 }
 
 @{
     var datos = ingresos.FuncionDatos(canal.CanalId);
     var arrIds = new[] { canal.CanalId };
+    string strColor = ColoresCanal.FuncionColor(almacen.Canales, canal.CanalId);
     var (dtDesde, dtHasta, strNombrePeriodo) = SelectorPeriodo.FuncionFechas(strPeriodo);
     var lstDias = ingresos.FuncionDiasSumados(arrIds, dtDesde, dtHasta);
     var resumen = IngresosService.FuncionResumir(lstDias);
     var resumenAntes = IngresosService.FuncionResumir(ingresos.FuncionDiasSumados(arrIds, dtDesde.AddDays(-(dtHasta - dtDesde).Days - 1), dtDesde.AddDays(-1)));
     var lstMeses = ingresos.FuncionPorMes(arrIds);
+    var medida = Array.Find(arrMedidas, m => m.strClave == strMedida)!;
+    bool bDinero = datos?.bMonetizado == true;
+
+    // Butacas: los cinco vídeos que más público traen y, aparte, todos los demás
+    bool bCargandoSala = desgloses == null || bLeyendoDesgloses;
+    bool bSalaDinero = strSala == "ingresos" && bDinero;
+    Func<FilaDesglose, double> deVideo = f => bSalaDinero ? f.dIngresos : f.iVisualizaciones;
+    var lstTop = (desgloses?.lstVideos ?? new()).OrderByDescending(deVideo).Take(5).Where(v => deVideo(v) > 0).ToList();
+    double dSala = bSalaDinero ? resumen.dIngresos : resumen.iVisualizaciones, dSalaAntes = bSalaDinero ? resumenAntes.dIngresos : resumenAntes.iVisualizaciones;
+    double dResto = Math.Max(0, dSala - lstTop.Sum(deVideo));
+    var lstSectores = lstTop.Select((v, i) => new PatioButacas.Sector(v.strNombre, $"var(--tono-{i + 1})", deVideo(v))).ToList();
+    if (dResto > 0) lstSectores.Add(new PatioButacas.Sector("Los demás vídeos", "var(--tono-resto)", dResto));
+    Func<double, string> formatoSala = d => bSalaDinero ? Dinero(d) : d.ToString("N0") + " visitas";
 }
 
-<div class="mx-head">
-    <div class="mx-row" style="flex-wrap:nowrap;gap:14px">
-        <img class="yt-avatar" src="@canal.Miniatura" alt="" />
+<div class="titulo">
+    <div class="titulo-canal" style="--color:@strColor">
+        <img src="@canal.Miniatura" alt="" />
         <div>
-            <h1 class="mx-h1">@canal.Titulo</h1>
-            <p class="mx-sub">
-                <a href="https://www.youtube.com/channel/@canal.CanalId" target="_blank" rel="noopener">@(canal.UrlPersonalizada != "" ? canal.UrlPersonalizada : "ver en YouTube")</a>
-                · @canal.CuentaGoogle · @canal.iVideos vídeos
-                @if (datos != null) { <span> · actualizado @datos.dtActualizado.ToString("dd/MM HH:mm")</span> }
+            <h1>@canal.Titulo</h1>
+            <p>
+                <a href="https://www.youtube.com/channel/@canal.CanalId" target="_blank" rel="noopener">@(canal.UrlPersonalizada != "" ? canal.UrlPersonalizada : "Ver en YouTube")</a>,
+                @canal.iVideos.ToString("N0") vídeos, @canal.CuentaGoogle<!-- -->@if (datos != null) {<span>, leído el @datos.dtActualizado.ToString("dd/MM") a las @datos.dtActualizado.ToString("HH:mm")</span>}
             </p>
         </div>
     </div>
-    <div class="mx-actions">
-        <a class="mx-btn" href="">← Todos los canales</a>
+    <div class="acciones">
         <SelectorPeriodo @bind-Periodo="strPeriodo" />
-        <button class="mx-btn mx-btn-primary" disabled="@ingresos.bActualizando" @onclick="FuncionActualizar">
+        <a class="boton" href="videos?canal=@canal.CanalId">Ver sus vídeos</a>
+        <button class="boton" disabled="@ingresos.bActualizando" @onclick="FuncionActualizar">
             @(ingresos.bActualizando ? ingresos.strProgreso : "Actualizar")
         </button>
     </div>
@@ -45,118 +58,160 @@
 
 @if (datos == null)
 {
-    <div class="mx-alert warn">Todavía no se han leído los datos de este canal. Pulsa «Actualizar».</div>
+    <div class="aviso" role="status"><span>@(ingresos.bActualizando ? ingresos.strProgreso : "Todavía no se han leído los datos de este canal. Pulsa «Actualizar».")</span></div>
+}
+else if (datos.strAviso.StartsWith("Error"))
+{
+    <div class="aviso error"><span>@datos.strAviso</span><a class="boton boton-fuerte" href="cuentas">Reconectar</a></div>
 }
 else if (datos.strAviso != "")
 {
-    <div class="mx-alert @(datos.bMonetizado ? "err" : "warn")">@datos.strAviso</div>
+    <div class="aviso @(datos.bMonetizado ? "error" : "")"><span>@datos.strAviso</span></div>
 }
 
-<div class="mx-stats">
-    <div class="mx-stat yt-destacado"><span>Ingresos estimados · @strNombrePeriodo</span><b>@Dinero(resumen.dIngresos)</b>
-        <Variacion dActual="resumen.dIngresos" dAnterior="resumenAntes.dIngresos" /></div>
-    <div class="mx-stat"><span>Previsión de este mes</span><b>@Dinero(ingresos.FuncionPrevisionMes(arrIds))</b></div>
-    <div class="mx-stat"><span>RPM</span><b>@Dinero(resumen.dRpm)</b><Variacion dActual="resumen.dRpm" dAnterior="resumenAntes.dRpm" /></div>
-    <div class="mx-stat"><span>CPM</span><b>@Dinero(resumen.dCpm)</b><small class="mx-muted">@resumen.iReproduccionesMonetizadas.ToString("N0") reprod. monetizadas</small></div>
-    <div class="mx-stat"><span>Ingresos brutos (anunciantes)</span><b>@Dinero(resumen.dIngresosBrutos)</b><small class="mx-muted">antes del reparto con YouTube</small></div>
-    <div class="mx-stat"><span>Visualizaciones</span><b>@GraficaBarras.Abreviar(resumen.iVisualizaciones)</b><Variacion dActual="resumen.iVisualizaciones" dAnterior="resumenAntes.iVisualizaciones" /></div>
-    <div class="mx-stat"><span>Horas vistas</span><b>@GraficaBarras.Abreviar(resumen.dHorasVistas)</b><Variacion dActual="resumen.dHorasVistas" dAnterior="resumenAntes.dHorasVistas" /></div>
-    <div class="mx-stat"><span>Suscriptores</span><b>@GraficaBarras.Abreviar(canal.iSuscriptores)</b>
-        <small class="mx-muted">@(resumen.iSuscriptoresNetos >= 0 ? "+" : "")@resumen.iSuscriptoresNetos.ToString("N0") en el periodo</small></div>
+<section class="sala" style="--color:@strColor">
+    @if (bDinero)
+    {
+        <SelectorMedida @bind-Medida="strSala" Opciones="@(new[] { new SelectorMedida.Opcion("visitas", "Visitas", GraficaBarras.Abreviar(resumen.iVisualizaciones)), new SelectorMedida.Opcion("ingresos", "Ingresos", Dinero(resumen.dIngresos)) })" />
+    }
+    <div class="sala-dentro">
+        <PatioButacas Sectores="lstSectores" dAntes="dSalaAntes" bCargando="bCargandoSala" bDecimales="bSalaDinero" Formato="formatoSala"
+                      FormatoUnidad="@(d => bSalaDinero ? Dinero(d).Replace(",00", "") : $"{d:N0} visitas")">
+            <span class="pantalla-que">@(bSalaDinero ? "Ingresos estimados" : "Visitas"), @strNombrePeriodo</span>
+            @if (datos == null) { <b class="pantalla-cifra">@(ingresos.bActualizando ? "Leyendo…" : "Sin leer")</b> }
+            else
+            {
+                <b class="pantalla-cifra">@(bSalaDinero ? Dinero(dSala) : dSala.ToString("N0"))</b>
+                <Variacion dActual="dSala" dAnterior="dSalaAntes" />
+            }
+        </PatioButacas>
+
+        <div class="publico">
+            <h2>Vídeos que llenan la sala</h2>
+            @if (bCargandoSala) { <p class="nota">Leyendo de YouTube…</p> }
+            else if (lstTop.Count == 0) { <p class="nota">Sin datos por vídeo en este periodo.</p> }
+            else
+            {
+                <ul class="publico-videos">
+                    @for (int i = 0; i < lstTop.Count; i++)
+                    {
+                        var v = lstTop[i];
+                        <li>
+                            <a href="https://www.youtube.com/watch?v=@v.strClave" target="_blank" rel="noopener" style="--color:var(--tono-@(i + 1))">
+                                @if (v.strMiniatura != "") { <img src="@v.strMiniatura" alt="" /> }
+                                <span class="publico-nombre" title="@v.strNombre">@v.strNombre</span>
+                                <b>@Porcentaje(deVideo(v), dSala)</b>
+                                <small>@formatoSala(deVideo(v))</small>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <p class="nota">El @Porcentaje(dResto, dSala) restante lo ponen los demás vídeos del canal.</p>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="dos-tercios">
+    <section>
+        <div class="seccion-cabeza">
+            <h2>Día a día</h2>
+            <div class="pestanas" role="group" aria-label="Qué enseña la gráfica">
+                @foreach (var m in arrMedidas)
+                {
+                    <button class="@(strMedida == m.strClave ? "activo" : "")" aria-pressed="@(strMedida == m.strClave ? "true" : "false")" @onclick="() => strMedida = m.strClave">@m.strNombre</button>
+                }
+            </div>
+        </div>
+        <GraficaBarras Puntos="@PuntosDia(lstDias, medida.deDia)" Color="@strColor" AnchoPc="800" Alto="470" Titulo="@($"{medida.strNombre} por día")"
+                       Formato="@(d => medida.bDinero ? Dinero(d) : d.ToString("N0"))" TextoVacio="@(datos == null ? "Sin datos hasta que se lean de YouTube." : "Nada que enseñar en este periodo.")" />
+        <p class="nota">Los 2 o 3 últimos días salen más bajos porque YouTube todavía no los ha cerrado.</p>
+    </section>
+    <section>
+        <h2>Ficha del periodo</h2>
+        <dl class="ficha">
+            <Cifra Nombre="Ingresos estimados" Valor="@Dinero(resumen.dIngresos)" dActual="resumen.dIngresos" dAnterior="resumenAntes.dIngresos" />
+            <Cifra Nombre="Previsión de este mes" Valor="@Dinero(ingresos.FuncionPrevisionMes(arrIds))" />
+            <Cifra Nombre="Pagan los anunciantes" Valor="@Dinero(resumen.dIngresosBrutos)" Nota="antes del reparto con YouTube" />
+            <Cifra Nombre="RPM" Ayuda="Lo que te queda por cada 1.000 visitas" Valor="@Dinero(resumen.dRpm)" dActual="resumen.dRpm" dAnterior="resumenAntes.dRpm" />
+            <Cifra Nombre="CPM" Ayuda="Lo que paga el anunciante por cada 1.000 reproducciones con anuncio" Valor="@Dinero(resumen.dCpm)" Nota="@($"{resumen.iReproduccionesMonetizadas:N0} reproducciones con anuncio")" />
+            <Cifra Nombre="Horas vistas" Valor="@GraficaBarras.Abreviar(resumen.dHorasVistas)" dActual="resumen.dHorasVistas" dAnterior="resumenAntes.dHorasVistas" />
+            <Cifra Nombre="Duración media" Valor="@Duracion(resumen.dSegundosMedios)" dActual="resumen.dSegundosMedios" dAnterior="resumenAntes.dSegundosMedios" />
+            <Cifra Nombre="Suscriptores" Valor="@GraficaBarras.Abreviar(canal.iSuscriptores)" Nota="@($"{(resumen.iSuscriptoresNetos >= 0 ? "+" : "")}{resumen.iSuscriptoresNetos:N0} en el periodo")" />
+            <Cifra Nombre="Ganados" Valor="@($"+{resumen.iSuscriptoresGanados:N0}")" dActual="resumen.iSuscriptoresGanados" dAnterior="resumenAntes.iSuscriptoresGanados" />
+            <Cifra Nombre="Perdidos" Valor="@($"-{resumen.iSuscriptoresPerdidos:N0}")" Nota="@(resumen.iSuscriptoresGanados > 0 ? (resumen.iSuscriptoresPerdidos * 100.0 / resumen.iSuscriptoresGanados).ToString("0") + " % de los ganados" : "")" />
+            <Cifra Nombre="Me gusta netos" Ayuda="Me gusta nuevos menos los quitados (YouTube también retira los de bots)" Valor="@GraficaBarras.Abreviar(resumen.iMeGusta)" dActual="resumen.iMeGusta" dAnterior="resumenAntes.iMeGusta" />
+            <Cifra Nombre="Comentarios" Valor="@GraficaBarras.Abreviar(resumen.iComentarios)" dActual="resumen.iComentarios" dAnterior="resumenAntes.iComentarios" />
+            <Cifra Nombre="Compartidos" Valor="@GraficaBarras.Abreviar(resumen.iCompartidos)" dActual="resumen.iCompartidos" dAnterior="resumenAntes.iCompartidos" />
+        </dl>
+    </section>
 </div>
 
-<div class="mx-stats" style="margin-top:12px">
-    <div class="mx-stat"><span class="yt-vivo">EN DIRECTO</span><b>@directo.FuncionVisitasUltimas(TimeSpan.FromMinutes(60), arrIds).iVisitas.ToString("N0")</b>
-        <small class="mx-muted">visitas en los últimos 60 min · <a href="directo">detalle</a></small></div>
-    <div class="mx-stat"><span>Visitas · últimas 48 h</span><b>@directo.FuncionVisitasUltimas(TimeSpan.FromHours(48), arrIds).iVisitas.ToString("N0")</b>
-        <small class="mx-muted">contadores públicos</small></div>
-    <div class="mx-stat"><span>Visualizaciones totales</span><b>@GraficaBarras.Abreviar(canal.iVisualizacionesTotales)</b><small class="mx-muted">desde que existe el canal</small></div>
-</div>
-
-<div class="mx-stats" style="margin-top:12px">
-    <div class="mx-stat"><span>Duración media por visualización</span><b>@Duracion(resumen.dSegundosMedios)</b>
-        <Variacion dActual="resumen.dSegundosMedios" dAnterior="resumenAntes.dSegundosMedios" /></div>
-    <div class="mx-stat"><span>Suscriptores ganados</span><b>+@resumen.iSuscriptoresGanados.ToString("N0")</b>
-        <Variacion dActual="resumen.iSuscriptoresGanados" dAnterior="resumenAntes.iSuscriptoresGanados" /></div>
-    <div class="mx-stat"><span>Suscriptores perdidos</span><b>-@resumen.iSuscriptoresPerdidos.ToString("N0")</b>
-        <small class="mx-muted">@(resumen.iSuscriptoresGanados > 0 ? (resumen.iSuscriptoresPerdidos * 100.0 / resumen.iSuscriptoresGanados).ToString("0") + "% de los ganados" : "")</small></div>
-    <div class="mx-stat"><span title="Me gusta nuevos menos los quitados (YouTube también retira los de bots)">Me gusta netos</span><b>@GraficaBarras.Abreviar(resumen.iMeGusta)</b>
-        <Variacion dActual="resumen.iMeGusta" dAnterior="resumenAntes.iMeGusta" /></div>
-    <div class="mx-stat"><span>Comentarios</span><b>@GraficaBarras.Abreviar(resumen.iComentarios)</b>
-        <Variacion dActual="resumen.iComentarios" dAnterior="resumenAntes.iComentarios" /></div>
-    <div class="mx-stat"><span>Compartidos</span><b>@GraficaBarras.Abreviar(resumen.iCompartidos)</b>
-        <Variacion dActual="resumen.iCompartidos" dAnterior="resumenAntes.iCompartidos" /></div>
-</div>
-
-<div class="mx-grid2" style="margin-top:14px">
-    <div class="mx-card">
-        <h3 class="mx-h3">Ingresos por día</h3>
-        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.dIngresos)" Color="#10b981" Titulo="Ingresos por día" Formato="@(d => Dinero(d))" TextoVacio="Sin ingresos en este periodo." />
-    </div>
-    <div class="mx-card">
-        <h3 class="mx-h3">Visualizaciones por día</h3>
-        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.iVisualizaciones)" Color="#6366f1" Titulo="Visualizaciones por día" TextoVacio="Sin visualizaciones." />
-    </div>
-    <div class="mx-card">
-        <h3 class="mx-h3">RPM por día</h3>
-        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.iVisualizaciones > 0 ? d.dIngresos / d.iVisualizaciones * 1000 : 0)" Color="#f59e0b" Titulo="RPM por día" Formato="@(d => Dinero(d))" TextoVacio="Sin datos." />
-    </div>
-    <div class="mx-card">
-        <h3 class="mx-h3">Suscriptores netos por día</h3>
-        <GraficaBarras Puntos="@PuntosDia(lstDias, d => Math.Max(0, d.iSuscriptoresNetos))" Color="#ec4899" Titulo="Suscriptores netos por día" TextoVacio="Sin datos." />
-    </div>
-    <div class="mx-card">
-        <h3 class="mx-h3">Horas vistas por día</h3>
-        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.dHorasVistas)" Color="#f59e0b" Titulo="Horas vistas por día" TextoVacio="Sin datos." />
-    </div>
-    <div class="mx-card">
-        <h3 class="mx-h3">Me gusta por día</h3>
-        <GraficaBarras Puntos="@PuntosDia(lstDias, d => d.iMeGusta)" Color="#0ea5e9" Titulo="Me gusta por día" TextoVacio="Sin datos." />
-    </div>
-</div>
+<section class="ahora corta">
+    <a class="ahora-cifra" href="directo">
+        <span class="vivo">En directo</span>
+        <b>@directo.FuncionVisitasUltimas(TimeSpan.FromMinutes(60), arrIds).iVisitas.ToString("N0")</b>
+        <span>visitas en la última hora</span>
+    </a>
+    <p><b>@directo.FuncionVisitasUltimas(TimeSpan.FromHours(48), arrIds).iVisitas.ToString("N0")</b> visitas en las últimas 48 horas, según los contadores públicos</p>
+    <p><b>@canal.iVisualizacionesTotales.ToString("N0")</b> visitas desde que existe el canal</p>
+</section>
 
 @* ---------- Desgloses del periodo ---------- *@
-<div class="mx-card" style="margin-top:14px">
-    <div class="mx-row" style="justify-content:space-between">
-        <h3 class="mx-h3">Detalle · @strNombrePeriodo</h3>
-        <div class="mx-tabs">
+<section>
+    <div class="seccion-cabeza">
+        <h2>De dónde viene, @strNombrePeriodo</h2>
+        <div class="pestanas" role="group" aria-label="Qué desglose ver">
             @foreach (var (strClave, strTexto) in new[] { ("videos", "Mejores vídeos"), ("trafico", "Fuentes de tráfico"), ("paises", "Países"), ("dispositivos", "Dispositivos") })
             {
-                <button class="@(strPestana == strClave ? "activo" : "")" @onclick="() => strPestana = strClave">@strTexto</button>
+                <button class="@(strPestana == strClave ? "activo" : "")" aria-pressed="@(strPestana == strClave ? "true" : "false")" @onclick="() => strPestana = strClave">@strTexto</button>
             }
         </div>
     </div>
     @if (desgloses == null || bLeyendoDesgloses)
     {
-        <div class="mx-empty mx-small">Leyendo de YouTube...</div>
+        <div class="grafica-vacia">Leyendo de YouTube…</div>
     }
     else
     {
-        @if (desgloses.strAviso != "") { <div class="mx-alert warn mx-small">@desgloses.strAviso</div> }
+        @if (desgloses.strAviso != "") { <div class="aviso"><span>@desgloses.strAviso</span></div> }
         @switch (strPestana)
         {
             case "videos":
-                <TablaDesglose Filas="desgloses.lstVideos" Titulo="Vídeo" EsVideo="true" ConSuscriptores="true" ConIngresos="@(datos?.bMonetizado == true)" Moneda="@almacen.Claves.Moneda" />
+                <TablaDesglose Filas="desgloses.lstVideos" Titulo="Vídeo" EsVideo="true" ConSuscriptores="true" ConIngresos="bDinero" Moneda="@almacen.Claves.Moneda" Color="@strColor" />
                 break;
             case "trafico":
-                <TablaDesglose Filas="desgloses.lstTrafico" Titulo="Fuente" />
+                <TablaDesglose Filas="desgloses.lstTrafico" Titulo="Fuente" Color="@strColor" />
                 break;
             case "paises":
-                <TablaDesglose Filas="desgloses.lstPaises" Titulo="País" ConSuscriptores="true" />
+                <TablaDesglose Filas="desgloses.lstPaises" Titulo="País" ConSuscriptores="true" Color="@strColor" />
                 break;
             default:
-                <TablaDesglose Filas="desgloses.lstDispositivos" Titulo="Dispositivo" />
+                <TablaDesglose Filas="desgloses.lstDispositivos" Titulo="Dispositivo" Color="@strColor" />
                 break;
         }
     }
-</div>
+</section>
 
-<div class="mx-card" style="margin-top:14px">
-    <h3 class="mx-h3">Por mes</h3>
+<section>
+    <h2>Mes a mes</h2>
     <TablaMeses lstMeses="lstMeses" strMoneda="@almacen.Claves.Moneda" />
-</div>
+</section>
 
 @code {
+    /// <summary>Lo que puede enseñar la gráfica de días.</summary>
+    private record Medida(string strClave, string strNombre, bool bDinero, Func<DiaCanal, double> deDia);
+    private static readonly Medida[] arrMedidas =
+    {
+        new("ingresos", "Ingresos", true, d => d.dIngresos),
+        new("visitas", "Visitas", false, d => d.iVisualizaciones),
+        new("rpm", "RPM", true, d => d.iVisualizaciones > 0 ? d.dIngresos / d.iVisualizaciones * 1000 : 0),
+        new("suscriptores", "Suscriptores netos", false, d => Math.Max(0, d.iSuscriptoresNetos)),
+        new("horas", "Horas", false, d => d.dHorasVistas),
+        new("megusta", "Me gusta", false, d => d.iMeGusta)
+    };
+    private string strMedida = "ingresos", strSala = "visitas";
+
     [Parameter] public string CanalId { get; set; } = "";
     private CanalConectado? canal;
     private string _strPeriodo = "28";
@@ -205,6 +260,8 @@ else if (datos.strAviso != "")
 
     private string Dinero(double d) => Formatos.FuncionDinero(d, almacen.Claves.Moneda);
 
+    private static string Porcentaje(double d, double dTotal) => (dTotal > 0 ? d / dTotal * 100 : 0).ToString("0") + " %";
+
     /// <summary>Segundos → «2:35» o «1:02:10».</summary>
     private static string Duracion(double dSegundos)
     {
@@ -214,5 +271,5 @@ else if (datos.strAviso != "")
 
 
     private static List<GraficaBarras.Punto> PuntosDia(List<DiaCanal> lstDias, Func<DiaCanal, double> valor) =>
-        lstDias.Select(d => new GraficaBarras.Punto(d.dtDia.ToString("ddd dd/MM/yyyy"), d.dtDia.ToString("dd/MM"), valor(d))).ToList();
+        lstDias.Select(d => new GraficaBarras.Punto(d.dtDia.ToString("dddd d MMM yyyy"), d.dtDia.ToString("d MMM"), valor(d))).ToList();
 }

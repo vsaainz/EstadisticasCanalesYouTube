@@ -1,0 +1,19 @@
+@* Una línea de la ficha, como en unos títulos de crédito: qué es a la izquierda, cuánto a la derecha. *@
+<div class="cifra">
+    <dt title="@Ayuda">@Nombre</dt>
+    <dd>
+        <b>@Valor</b>
+        @if (dAnterior >= 0) { <Variacion dActual="dActual" dAnterior="dAnterior" Corta="true" /> }
+        @if (Nota != "") { <small>@Nota</small> }
+    </dd>
+</div>
+
+@code {
+    [Parameter] public string Nombre { get; set; } = "";
+    [Parameter] public string Valor { get; set; } = "";
+    [Parameter] public string Nota { get; set; } = "";
+    [Parameter] public string? Ayuda { get; set; }
+    [Parameter] public double dActual { get; set; }
+    /// <summary>Valor del periodo anterior; negativo = no se compara.</summary>
+    [Parameter] public double dAnterior { get; set; } = -1;
+}

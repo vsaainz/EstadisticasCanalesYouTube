@@ -1,17 +1,19 @@
-@* Flecha con el % de cambio respecto al periodo anterior (verde si sube, rojo si baja). *@
+@* Flecha con el % de cambio respecto al periodo anterior. *@
 @if (dAnterior > 0)
 {
     double dPorcentaje = (dActual - dAnterior) / dAnterior * 100;
-    <small class="yt-var @(dPorcentaje >= 0 ? "sube" : "baja")">
-        @(dPorcentaje >= 0 ? "▲" : "▼") @Math.Abs(dPorcentaje).ToString("0.#")% <span class="mx-muted">vs. periodo anterior</span>
+    <small class="variacion @(dPorcentaje >= 0 ? "sube" : "baja")" title="@(Corta ? "Comparado con el periodo anterior" : null)">
+        @(dPorcentaje >= 0 ? "▲" : "▼") @Math.Abs(dPorcentaje).ToString("0.#") %@if (!Corta) { <span> respecto al periodo anterior</span> }
     </small>
 }
-else
+else if (!Corta)
 {
-    <small class="mx-muted">sin periodo anterior</small>
+    <small class="variacion"><span>sin periodo anterior</span></small>
 }
 
 @code {
     [Parameter] public double dActual { get; set; }
     [Parameter] public double dAnterior { get; set; }
+    /// <summary>true = sólo la flecha y el porcentaje.</summary>
+    [Parameter] public bool Corta { get; set; }
 }

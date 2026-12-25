@@ -1,0 +1,17 @@
+@* Qué se mira: cambia a la vez la pantalla, las butacas y la gráfica. Cada opción ya enseña su cifra. *@
+<div class="medidas" role="group" aria-label="Qué quieres mirar">
+    @foreach (var o in Opciones)
+    {
+        <button class="@(o.strClave == Medida ? "activo" : "")" aria-pressed="@(o.strClave == Medida ? "true" : "false")" @onclick="() => MedidaChanged.InvokeAsync(o.strClave)">
+            <span>@o.strNombre</span>
+            @if (o.strValor != "") { <b>@o.strValor</b> }
+        </button>
+    }
+</div>
+
+@code {
+    public record Opcion(string strClave, string strNombre, string strValor = "");
+    [Parameter] public IEnumerable<Opcion> Opciones { get; set; } = Array.Empty<Opcion>();
+    [Parameter] public string Medida { get; set; } = "";
+    [Parameter] public EventCallback<string> MedidaChanged { get; set; }
+}

@@ -6,16 +6,27 @@
 
 <PageTitle>En directo · Sainziviwer</PageTitle>
 
-<div class="mx-head">
+@if (lstCanales.Count == 0)
+{
+    <section class="sala bienvenida">
+        <PatioButacas TextoVacio="La sala está vacía.">
+            <h1>Todavía no hay a quién contar</h1>
+            <p>Conecta un canal para ver sus visitas minuto a minuto.</p>
+            <a class="boton boton-fuerte" href="cuentas">Conectar un canal</a>
+        </PatioButacas>
+    </section>
+    return;
+}
+
+<div class="titulo">
     <div>
-        <h1 class="mx-h1">En directo <span class="yt-vivo">actualizando cada minuto</span></h1>
-        <p class="mx-sub">
-            Visitas y suscriptores leídos de los contadores públicos de YouTube
-            @if (directo.dtUltimaLectura is DateTime dtLectura) { <span> · última lectura @dtLectura.ToString("HH:mm:ss")</span> }
+        <h1>En directo</h1>
+        <p>
+            Se actualiza cada minuto con los contadores públicos de YouTube<!-- -->@if (directo.dtUltimaLectura is DateTime dtLectura) {<span>. Última lectura a las @dtLectura.ToString("HH:mm:ss")</span>}
         </p>
     </div>
-    <div class="mx-actions">
-        <select class="mx-select" @bind="strCanal">
+    <div class="acciones">
+        <select class="campo" aria-label="Canal" @bind="strCanal">
             <option value="">Todos los canales</option>
             @foreach (var c in lstCanales.OrderBy(c => c.Titulo))
             {
@@ -25,13 +36,7 @@
     </div>
 </div>
 
-@if (lstCanales.Count == 0)
-{
-    <div class="mx-card mx-empty">Conecta tus canales en <a href="cuentas">Cuentas y canales</a> para ver las visitas en directo.</div>
-    return;
-}
-
-@if (directo.strError != "") { <div class="mx-alert err">@directo.strError</div> }
+@if (directo.strError != "") { <div class="aviso error"><span>@directo.strError</span><a class="boton boton-fuerte" href="cuentas">Ver canales</a></div> }
 
 @{
     IEnumerable<string>? lstIds = strCanal == "" ? null : new[] { strCanal };
@@ -48,79 +53,109 @@
     // Ritmo normal con los días ya cerrados de YouTube Analytics (los 2 últimos aún no están completos)
     var lstDias28 = ingresos.FuncionDiasSumados(lstIdsAnalitica, DateTime.Today.AddDays(-30), DateTime.Today.AddDays(-3));
     double dVisitasDia = lstDias28.Count > 0 ? lstDias28.Average(d => d.iVisualizaciones) : 0;
+    string strColor = strCanal == "" ? "var(--telon)" : ColoresCanal.FuncionColor(lstCanales, strCanal);
     var lstDias14 = ingresos.FuncionDiasSumados(lstIdsAnalitica, DateTime.Today.AddDays(-13), DateTime.Today);
 }
 
-<div class="mx-stats">
-    <div class="mx-stat yt-destacado">
-        <span>Visitas · últimos 60 minutos</span>
-        <b class="yt-grande">@i60.ToString("N0")</b>
-        <small class="mx-muted">@Desde(dt60, TimeSpan.FromMinutes(60))</small>
+<section class="sala entrada">
+    <div class="entrada-cifra">
+        <span class="vivo">Última hora</span>
+        <b>@i60.ToString("N0")</b>
+        <span>visitas</span>
+        <small>@Desde(dt60, TimeSpan.FromMinutes(60))</small>
     </div>
-    <div class="mx-stat">
-        <span>Visitas · últimas 48 horas</span>
-        <b class="yt-grande">@i48.ToString("N0")</b>
-        <small class="mx-muted">@Desde(dt48, TimeSpan.FromHours(48))</small>
-    </div>
-    <div class="mx-stat">
-        <span>Suscriptores</span>
-        <b class="yt-grande">@iSuscriptores.ToString("N0")</b>
-        <small class="mx-muted">@(iSubs48 >= 0 ? "+" : "")@iSubs48.ToString("N0") en 48 h (YouTube los redondea)</small>
-    </div>
-    <div class="mx-stat">
-        <span>Visualizaciones totales</span>
-        <b>@iVistasTotales.ToString("N0")</b>
-        <small class="mx-muted">desde que existe el canal</small>
-    </div>
-</div>
-
-<div class="mx-grid2">
-    <div class="mx-card">
-        <h3 class="mx-h3">Visitas por minuto · última hora</h3>
+    <div class="entrada-minutos">
+        <h2>Entrando por minuto</h2>
         <GraficaBarras Puntos="@(directo.FuncionPrimeraFoto() != null ? lstMinutos.Select(m => new GraficaBarras.Punto(m.dtInicio.ToString("HH:mm"), m.dtInicio.ToString("HH:mm"), m.iVisitas)).ToList() : new())"
-                       Color="#ef4444" Titulo="Visitas por minuto" MinimoEje="3" Formato="@(d => d.ToString("0"))"
-                       TextoVacio="Esperando la primera lectura de YouTube..." />
-        <div class="mx-muted mx-small">
-            @if (dtUltimoMovimiento is DateTime dtMov)
-            {
-                <span>Último movimiento de los contadores de YouTube: <b>@dtMov.ToString("HH:mm")</b> (hace @Minutos(dtMov)). Los minutos posteriores se rellenan cuando YouTube vuelva a actualizarlos.</span>
-            }
-            else if (directo.FuncionPrimeraFoto() is DateTime dtPrimeraFoto)
-            {
-                <span>YouTube no ha movido ningún contador desde las @dtPrimeraFoto.ToString("HH:mm").</span>
-            }
-            @if (dVisitasDia > 0)
-            {
-                <span> Tu ritmo normal es de unas <b>@dVisitasDia.ToString("N0")</b> visitas al día (≈ @((dVisitasDia / 24).ToString("0.#")) por hora): con ese ritmo YouTube actualiza el contador público cada bastante rato, así que es normal ver la mayoría de minutos a 0.</span>
-            }
-        </div>
+                       Color="@strColor" AnchoPc="800" Alto="270" Titulo="Visitas por minuto" MinimoEje="3" Formato="@(d => d.ToString("0") + " visitas")" FormatoEje="@(d => d.ToString("0"))"
+                       TextoVacio="Esperando la primera lectura de YouTube…" />
     </div>
-    <div class="mx-card">
-        <h3 class="mx-h3">Visitas por hora · 48 horas</h3>
-        <GraficaBarras Puntos="@(directo.FuncionPrimeraFoto() != null ? lstHoras.Select(h => new GraficaBarras.Punto(h.dtInicio.ToString("ddd dd/MM HH:mm"), h.dtInicio.ToString("HH'h'"), h.iVisitas)).ToList() : new())"
-                       Color="#6366f1" Titulo="Visitas por hora" MinimoEje="10" Formato="@(d => d.ToString("0"))"
-                       TextoVacio="Esperando la primera lectura de YouTube..." />
+    <dl class="ficha entrada-ficha">
+        <Cifra Nombre="Visitas en 48 horas" Valor="@i48.ToString("N0")" Nota="@Desde(dt48, TimeSpan.FromHours(48))" />
+        <Cifra Nombre="Suscriptores" Valor="@iSuscriptores.ToString("N0")" Nota="@($"{(iSubs48 >= 0 ? "+" : "")}{iSubs48:N0} en 48 horas, redondeados por YouTube")" />
+        <Cifra Nombre="Visitas de siempre" Valor="@iVistasTotales.ToString("N0")" Nota="@(strCanal == "" ? "desde que existen los canales" : "desde que existe el canal")" />
+    </dl>
+    <p class="nota">
+        @if (dtUltimoMovimiento is DateTime dtMov)
+        {
+            <span>Los contadores se movieron por última vez a las <b>@dtMov.ToString("HH:mm")</b> (hace @Minutos(dtMov)); los minutos posteriores se rellenan cuando YouTube vuelva a actualizarlos.</span>
+        }
+        else if (directo.FuncionPrimeraFoto() is DateTime dtPrimeraFoto)
+        {
+            <span>YouTube no ha movido ningún contador desde las @dtPrimeraFoto.ToString("HH:mm").</span>
+        }
+        @if (dVisitasDia > 0)
+        {
+            <span> Tu ritmo normal es de unas <b>@dVisitasDia.ToString("N0")</b> visitas al día (@((dVisitasDia / 24).ToString(dVisitasDia > 2400 ? "N0" : "0.#")) por hora).</span>
+            @if (dVisitasDia < 1440) { <span> Con ese ritmo YouTube actualiza el contador cada bastante rato, así que es normal ver la mayoría de minutos a 0.</span> }
+        }
+    </p>
+</section>
+
+<div class="mitades">
+    <section>
+        <h2>Por hora, últimas 48 horas</h2>
+        <GraficaBarras Puntos="@(directo.FuncionPrimeraFoto() != null ? lstHoras.Select(h => new GraficaBarras.Punto(h.dtInicio.ToString("dddd d, HH:mm"), h.dtInicio.ToString("HH'h'"), h.iVisitas)).ToList() : new())"
+                       Color="@strColor" AnchoPc="600" Titulo="Visitas por hora" MinimoEje="10" Formato="@(d => d.ToString("N0") + " visitas")"
+                       TextoVacio="Esperando la primera lectura de YouTube…" />
         @if (directo.FuncionPrimeraFoto() is DateTime dtPrimera && dtPrimera > DateTime.Now.AddHours(-48))
         {
-            <div class="mx-muted mx-small">Historia desde el @dtPrimera.ToString("dd/MM HH:mm"): las horas anteriores salen vacías.</div>
+            <p class="nota">Hay historia desde el @dtPrimera.ToString("dd/MM") a las @dtPrimera.ToString("HH:mm"): las horas anteriores salen vacías.</p>
         }
-    </div>
+    </section>
+    <section>
+        <h2>Por día, últimos 14 días</h2>
+        <GraficaBarras Puntos="@(lstDias14.Select(d => new GraficaBarras.Punto(d.dtDia.ToString("dddd d MMM"), d.dtDia.ToString("d MMM"), d.iVisualizaciones)).ToList())"
+                       Color="@strColor" AnchoPc="600" Titulo="Visitas por día" Formato="@(d => d.ToString("N0") + " visitas")" TextoVacio="Sin datos de YouTube Analytics todavía." />
+        <p class="nota">Dato oficial de YouTube Analytics: los 2 o 3 últimos días aún no están completos.</p>
+    </section>
 </div>
 
-<div class="mx-card" style="margin-top:14px">
-    <h3 class="mx-h3">Visitas por día · últimos 14 días <span class="mx-muted mx-small">(YouTube Analytics)</span></h3>
-    <GraficaBarras Puntos="@(lstDias14.Select(d => new GraficaBarras.Punto(d.dtDia.ToString("ddd dd/MM"), d.dtDia.ToString("dd/MM"), d.iVisualizaciones)).ToList())"
-                   Color="#10b981" Titulo="Visitas por día" TextoVacio="Sin datos de YouTube Analytics todavía." />
-    <div class="mx-muted mx-small">Dato oficial de YouTube Analytics: los 2-3 últimos días aún no están completos.</div>
-</div>
+<section>
+    <h2>Últimos vídeos</h2>
+    @if (lstVideos.Count == 0)
+    {
+        <div class="grafica-vacia">Recogiendo datos de los vídeos…</div>
+    }
+    else
+    {
+        <div class="tabla-marco">
+            <table class="tabla">
+                <thead><tr><th>Vídeo</th><th class="opc">Publicado</th><th class="num">Última hora</th><th class="num">48 horas</th><th class="num opc">Visitas</th><th class="num opc">Me gusta</th><th class="num opc">Comentarios</th></tr></thead>
+                <tbody>
+                    @foreach (var (video, iVideo60, iVideo48) in lstVideos)
+                    {
+                        <tr>
+                            <td>
+                                <div class="tabla-nombre">
+                                    <img class="mini" src="@video.Miniatura" alt="" />
+                                    <span>
+                                        <a href="https://www.youtube.com/watch?v=@video.VideoId" target="_blank" rel="noopener" title="@video.Titulo">@video.Titulo</a>
+                                        <small><i class="muestra" style="background:@ColoresCanal.FuncionColor(lstCanales, video.CanalId)"></i>@(lstCanales.FirstOrDefault(c => c.CanalId == video.CanalId)?.Titulo)</small>
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="apagado opc">@Hace(video.dtPublicado)</td>
+                            <td class="num"><b>@iVideo60.ToString("N0")</b></td>
+                            <td class="num">@iVideo48.ToString("N0")</td>
+                            <td class="num opc">@video.iVistas.ToString("N0")</td>
+                            <td class="num opc">@video.iMeGusta.ToString("N0")</td>
+                            <td class="num opc">@video.iComentarios.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
 
-@if (strCanal == "")
+@if (strCanal == "" && lstCanales.Count > 1)
 {
-    <div class="mx-card" style="margin-top:14px">
-        <h3 class="mx-h3">Por canal</h3>
-        <div class="mx-table-wrap">
-            <table class="mx-table">
-                <thead><tr><th>Canal</th><th class="num">Últimos 60 min</th><th class="num">Últimas 48 h</th><th class="num">Suscriptores</th><th class="num">Subs. 48 h</th><th class="num">Visualizaciones totales</th></tr></thead>
+    <section>
+        <h2>Canal a canal</h2>
+        <div class="tabla-marco">
+            <table class="tabla">
+                <thead><tr><th>Canal</th><th class="num">Última hora</th><th class="num">48 horas</th><th class="num opc">Suscriptores</th><th class="num opc">Nuevos en 48 h</th><th class="num opc">Visitas de siempre</th></tr></thead>
                 <tbody>
                     @foreach (var c in lstCanales.Select(c => (canal: c, i60: directo.FuncionVisitasUltimas(TimeSpan.FromMinutes(60), new[] { c.CanalId }).iVisitas,
                                                                      i48: directo.FuncionVisitasUltimas(TimeSpan.FromHours(48), new[] { c.CanalId }).iVisitas,
@@ -128,61 +163,25 @@
                                                   .OrderByDescending(t => t.i60).ThenByDescending(t => t.i48))
                     {
                         <tr>
-                            <td><div class="mx-row" style="flex-wrap:nowrap"><img class="yt-mini" src="@c.canal.Miniatura" alt="" /><a href="canal/@c.canal.CanalId"><b>@c.canal.Titulo</b></a></div></td>
+                            <td><div class="tabla-nombre"><i class="muestra" style="background:@ColoresCanal.FuncionColor(lstCanales, c.canal.CanalId)"></i><a href="canal/@c.canal.CanalId"><b>@c.canal.Titulo</b></a></div></td>
                             <td class="num"><b>@c.i60.ToString("N0")</b></td>
                             <td class="num">@c.i48.ToString("N0")</td>
-                            <td class="num">@c.canal.iSuscriptores.ToString("N0")</td>
-                            <td class="num">@(c.iSubs >= 0 ? "+" : "")@c.iSubs.ToString("N0")</td>
-                            <td class="num">@c.canal.iVisualizacionesTotales.ToString("N0")</td>
+                            <td class="num opc">@c.canal.iSuscriptores.ToString("N0")</td>
+                            <td class="num opc">@(c.iSubs >= 0 ? "+" : "")@c.iSubs.ToString("N0")</td>
+                            <td class="num opc">@c.canal.iVisualizacionesTotales.ToString("N0")</td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 }
 
-<div class="mx-card" style="margin-top:14px">
-    <h3 class="mx-h3">Últimos vídeos</h3>
-    @if (lstVideos.Count == 0)
-    {
-        <div class="mx-empty mx-small">Recogiendo datos de los vídeos...</div>
-    }
-    else
-    {
-        <div class="mx-table-wrap">
-            <table class="mx-table">
-                <thead><tr><th>Vídeo</th><th>Canal</th><th>Publicado</th><th class="num">Últimos 60 min</th><th class="num">Últimas 48 h</th><th class="num">Visualizaciones</th><th class="num">Me gusta</th><th class="num">Comentarios</th></tr></thead>
-                <tbody>
-                    @foreach (var (video, iVideo60, iVideo48) in lstVideos)
-                    {
-                        <tr>
-                            <td>
-                                <div class="mx-row" style="flex-wrap:nowrap">
-                                    <img class="yt-miniVideo" src="@video.Miniatura" alt="" />
-                                    <a class="mx-ellipsis" style="max-width:340px" href="https://www.youtube.com/watch?v=@video.VideoId" target="_blank" rel="noopener" title="@video.Titulo">@video.Titulo</a>
-                                </div>
-                            </td>
-                            <td class="mx-muted mx-ellipsis">@(lstCanales.FirstOrDefault(c => c.CanalId == video.CanalId)?.Titulo)</td>
-                            <td class="mx-muted">@Hace(video.dtPublicado)</td>
-                            <td class="num"><b>@iVideo60.ToString("N0")</b></td>
-                            <td class="num">@iVideo48.ToString("N0")</td>
-                            <td class="num">@video.iVistas.ToString("N0")</td>
-                            <td class="num">@video.iMeGusta.ToString("N0")</td>
-                            <td class="num">@video.iComentarios.ToString("N0")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-</div>
-
-<div class="mx-muted mx-small" style="margin-top:10px">
+<p class="nota">
     La API de YouTube no da el «Tiempo real» de YouTube Studio: esta pantalla lee los contadores públicos cada minuto y resta.
     YouTube los actualiza con unos minutos de retraso (a veces a saltos) y redondea los suscriptores a 3 cifras a partir de 1.000.
     La historia sólo se recoge mientras la app está abierta en el PC.
-</div>
+</p>
 
 @code {
     private List<CanalConectado> lstCanales = new();
@@ -226,7 +225,7 @@
         var ts = DateTime.Now - dt;
         if (ts.TotalHours < 1) return $"hace {(int)ts.TotalMinutes} min";
         if (ts.TotalDays < 1) return $"hace {(int)ts.TotalHours} h";
-        if (ts.TotalDays < 30) return $"hace {(int)ts.TotalDays} días";
+        if (ts.TotalDays < 30) return (int)ts.TotalDays == 1 ? "hace 1 día" : $"hace {(int)ts.TotalDays} días";
         return dt.ToString("dd/MM/yyyy");
     }
 }

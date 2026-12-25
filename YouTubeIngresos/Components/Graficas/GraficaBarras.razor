@@ -1,74 +1,106 @@
-@* Gráfica de barras de UNA serie en SVG (sin librerías). Cada barra tiene su tooltip (title). *@
+@* Gráfica de barras en SVG (sin librerías). Una serie, o varias apiladas si los puntos llevan Tramos (uno por canal).
+   Al pasar el ratón o tocar una barra sale su valor (wwwroot/panel.js lee data-globo). *@
 @if (Puntos.Count == 0 || (MinimoEje <= 0 && Puntos.All(p => p.Valor == 0)))
 {
-    <div class="mx-chart-empty">@(string.IsNullOrEmpty(TextoVacio) ? "Sin datos todavía" : TextoVacio)</div>
+    <div class="grafica-vacia">@(string.IsNullOrEmpty(TextoVacio) ? "Sin datos todavía" : TextoVacio)</div>
 }
 else
 {
     @* Dos dibujos: uno ancho para PC y otro más estrecho para móvil (el CSS enseña uno u otro).
-       Así el texto de los ejes se lee bien en las dos pantallas sin JavaScript. *@
-    @Dibujar(1000, Alto, "mx-chart-pc", 12)
-    @Dibujar(520, Alto * 0.9 + 40, "mx-chart-movil", 5)
+       Así el texto de los ejes se lee bien en las dos pantallas. *@
+    @Dibujar(AnchoPc, Alto, "solo-pc", AnchoPc > 1000 ? 14 : 9)
+    @Dibujar(460, 250, "solo-movil", 5)
 }
 
 @code {
-    public record Punto(string Etiqueta, string EtiquetaCorta, double Valor);
+    /// <summary>Trozo de una barra apilada (un canal).</summary>
+    public record Tramo(string Nombre, string Color, double Valor);
+    public record Punto(string Etiqueta, string EtiquetaCorta, double Valor, IReadOnlyList<Tramo>? Tramos = null);
 
     [Parameter] public List<Punto> Puntos { get; set; } = new();
-    [Parameter] public string Color { get; set; } = "var(--mx-accent)";
-    [Parameter] public int Alto { get; set; } = 180;
+    [Parameter] public string Color { get; set; } = "var(--telon)";
+    [Parameter] public int Alto { get; set; } = 260;
+    /// <summary>Ancho lógico del dibujo de PC: parecido a los píxeles que ocupa, para que la letra salga a su tamaño.</summary>
+    [Parameter] public int AnchoPc { get; set; } = 1200;
     /// <summary>Tope mínimo del eje (para que una serie a 0 se vea como una gráfica vacía y no con ejes raros).</summary>
     [Parameter] public double MinimoEje { get; set; }
     [Parameter] public string Titulo { get; set; } = "";
     [Parameter] public string TextoVacio { get; set; } = "";
-    [Parameter] public Func<double, string> Formato { get; set; } = Abreviar;
+    /// <summary>Valor completo (al pasar el ratón).</summary>
+    [Parameter] public Func<double, string> Formato { get; set; } = d => d.ToString("N0");
+    /// <summary>Valor corto (en el eje).</summary>
+    [Parameter] public Func<double, string> FormatoEje { get; set; } = Abreviar;
 
     /// <summary>La gráfica en SVG con un ancho lógico dado (las etiquetas del eje X se reparten para que quepan iEtiquetas).</summary>
     private RenderFragment Dibujar(double dAncho, double dAlto, string strClase, int iEtiquetas) => __builder =>
     {
         double dMax = Math.Max(Math.Max(Puntos.Max(p => p.Valor), MinimoEje), 1e-9);
         double dTope = TopeBonito(dMax);
+        // Tantas líneas como hagan falta para que el eje tenga números redondos
+        int iLineas = Math.Round(dTope / Math.Pow(10, Math.Floor(Math.Log10(dTope) + 1e-9)), 1) switch { 1.5 or 3 or 6 => 3, 5 => 5, _ => 4 };
         int iN = Puntos.Count;
-        double dIzq = 52, dAbajo = 24, dArriba = 8;
+        double dIzq = 58, dAbajo = 28, dArriba = 10;
         double dPaso = (dAncho - dIzq) / iN;
-        double dBarra = Math.Max(1.5, dPaso - (dPaso > 6 ? 2 : 0.5));   // 2px de hueco entre barras
+        double dBarra = Math.Min(64, Math.Max(1.2, dPaso - (dPaso > 6 ? 2 : 0.4)));   // 2px de hueco entre barras
+        double dUtil = dAlto - dArriba - dAbajo;
         int iCada = Math.Max(1, (int)Math.Ceiling(iN / (double)iEtiquetas));
-        <svg class="mx-chart @strClase" viewBox="0 0 @F(dAncho) @F(dAlto)" role="img" aria-label="@Titulo">
-            @for (int g = 0; g <= 3; g++)
+        <svg class="grafica @strClase" viewBox="0 0 @F(dAncho) @F(dAlto)" role="img" aria-label="@Titulo">
+            @for (int g = 0; g <= iLineas; g++)
             {
-                double dY = dArriba + (dAlto - dArriba - dAbajo) * (1 - g / 3.0);
-                <line x1="@F(dIzq)" x2="@F(dAncho)" y1="@F(dY)" y2="@F(dY)" class="mx-chart-grid" />
-                @Texto(dIzq - 6, dY + 6, "end", Formato(dTope * g / 3.0))
+                double dY = dArriba + dUtil * (1 - g / (double)iLineas);
+                <line x1="@F(dIzq)" x2="@F(dAncho)" y1="@F(dY)" y2="@F(dY)" class="@(g == 0 ? "grafica-base" : "grafica-guia")" />
+                @Texto(dIzq - 8, dY + 4, "end", FormatoEje(dTope * g / iLineas))
             }
             @for (int i = 0; i < iN; i++)
             {
                 var p = Puntos[i];
-                double dH = (dAlto - dArriba - dAbajo) * (p.Valor / dTope);
-                double dX = dIzq + i * dPaso + 1;
-                double dY = dAlto - dAbajo - dH;
-                double dR = Math.Min(4, Math.Min(dBarra / 2, dH));
-                <g class="mx-chart-bar">
-                    <rect x="@F(dIzq + i * dPaso)" y="@F(dArriba)" width="@F(dPaso)" height="@F(dAlto - dArriba - dAbajo)" fill="transparent" />
-                    <path d="@Barra(dX, dY, dBarra, dH, dR)" fill="@Color" />
-                    <title>@p.Etiqueta: @Formato(p.Valor)</title>
+                double dX = dIzq + i * dPaso + (dPaso - dBarra) / 2;
+                <g class="grafica-barra" data-globo="@Globo(p)">
+                    <rect x="@F(dIzq + i * dPaso)" y="@F(dArriba)" width="@F(dPaso)" height="@F(dUtil)" class="grafica-zona" />
+                    @if (p.Tramos == null)
+                    {
+                        double dH = dUtil * p.Valor / dTope;
+                        <path d="@Barra(dX, dAlto - dAbajo - dH, dBarra, dH, Math.Min(4, Math.Min(dBarra / 2, dH)))" fill="@Color" />
+                    }
+                    else
+                    {
+                        double dSuelo = dAlto - dAbajo;
+                        var lstTramos = p.Tramos.Where(t => t.Valor > 0).ToList();
+                        @for (int t = 0; t < lstTramos.Count; t++)
+                        {
+                            double dH = dUtil * lstTramos[t].Valor / dTope;
+                            bool bArriba = t == lstTramos.Count - 1;
+                            double dHueco = bArriba || dH < 4 ? 0 : 1.5;    // separación entre canales
+                            dSuelo -= dH;
+                            <path d="@Barra(dX, dSuelo + dHueco, dBarra, dH - dHueco, bArriba ? Math.Min(4, Math.Min(dBarra / 2, dH)) : 0)" fill="@lstTramos[t].Color" />
+                        }
+                    }
                 </g>
                 @if ((iN - 1 - i) % iCada == 0)
                 {
-                    @Texto(dX + dBarra / 2, dAlto - 4, "middle", p.EtiquetaCorta)
+                    @Texto(dX + dBarra / 2, dAlto - 7, "middle", p.EtiquetaCorta)
                 }
             }
         </svg>
     };
 
+    /// <summary>Texto del globo: la primera línea es el título; «{color}» al principio de una línea pinta su muestra.</summary>
+    private string Globo(Punto p)
+    {
+        if (p.Tramos == null) return $"{p.Etiqueta}\n{Formato(p.Valor)}";
+        var lst = p.Tramos.Where(t => t.Valor > 0).OrderByDescending(t => t.Valor).Select(t => $"{{{t.Color}}}{t.Nombre}: {Formato(t.Valor)}").ToList();
+        return $"{p.Etiqueta}\n{Formato(p.Valor)}" + (lst.Count > 1 ? "\n" + string.Join("\n", lst) : "");
+    }
+
     private static MarkupString Texto(double x, double y, string strAncla, string strContenido) =>
-        new($"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{strAncla}\" class=\"mx-chart-axis\">{System.Net.WebUtility.HtmlEncode(strContenido)}</text>");
+        new($"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{strAncla}\" class=\"grafica-eje\">{System.Net.WebUtility.HtmlEncode(strContenido)}</text>");
 
     private static string F(double d) => d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     // Barra con las esquinas de arriba redondeadas y la base recta, apoyada en el eje
     private static string Barra(double x, double y, double w, double h, double r)
     {
-        if (h <= 0.5) return $"M{F(x)},{F(y + h)}h{F(w)}";
+        if (h <= 0.3) return $"M{F(x)},{F(y + h)}h{F(w)}";
         return $"M{F(x)},{F(y + h)}V{F(y + r)}Q{F(x)},{F(y)} {F(x + r)},{F(y)}H{F(x + w - r)}Q{F(x + w)},{F(y)} {F(x + w)},{F(y + r)}V{F(y + h)}Z";
     }
 

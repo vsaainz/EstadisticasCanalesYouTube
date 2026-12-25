@@ -9,6 +9,18 @@ horas vistas, suscriptores, vídeos y un modo «en directo». Funciona en el nav
   `yt-analytics-monetary.readonly`. No puede subir, borrar ni cambiar nada de tus canales.
 - Varios canales y cuentas de marca a la vez.
 
+![Panel con los ingresos de tres canales](capturas/inicio.png)
+
+| | |
+|---|---|
+| ![Página de un canal](capturas/canal.png) | ![Todos los vídeos](capturas/videos.png) |
+| ![Meses y años](capturas/meses.png) | ![En directo](capturas/directo.png) |
+| ![Canales conectados](capturas/cuentas.png) | ![Panel en tema oscuro](capturas/inicio-oscuro.png) |
+
+<img src="capturas/movil.png" width="300" alt="El panel en el móvil">
+
+Los canales, vídeos y cifras de las capturas son inventados: salen del modo demo.
+
 ## Qué enseña
 
 | Página | Contenido |
@@ -16,7 +28,7 @@ horas vistas, suscriptores, vídeos y un modo «en directo». Funciona en el nav
 | Panel | Ingresos, previsión del mes, RPM, CPM, visualizaciones, horas, suscriptores, me gusta, comentarios y compartidos, con comparación con el periodo anterior y gráficas diarias |
 | En directo | Visitas por minuto y por hora, suscriptores y últimos vídeos (contadores públicos cada minuto) |
 | Vídeos | Todos los vídeos de cada canal: visitas, ingresos, horas, suscriptores ganados, me gusta y comentarios; búsqueda, Shorts y orden |
-| Histórico | Todos los meses y años desde que se creó cada canal |
+| Meses y años | Todos los meses y años desde que se creó cada canal |
 | Canal | Detalle de un canal: mejores vídeos, fuentes de tráfico, países y dispositivos |
 
 ## Requisitos
@@ -42,6 +54,19 @@ Abre <http://localhost:5090>. La primera vez la app te pide el JSON del cliente 
 Para verlo desde el móvil en la misma red, arranca con `dotnet run --urls http://0.0.0.0:5090`
 (el login con Google tiene que hacerse desde el PC: Google sólo devuelve a `127.0.0.1`).
 Ojo: la app no tiene usuario ni contraseña, así que cualquiera conectado a tu misma wifi podrá verla mientras esté así.
+
+## Probar la demo
+
+Para verla sin conectar ninguna cuenta, con tres canales inventados:
+
+```
+cd YouTubeIngresos
+dotnet run -- --demo --urls http://localhost:5091
+```
+
+Abre <http://localhost:5091>. También vale poner `"Demo": true` en `appsettings.json`
+y arrancar con `dotnet run --urls http://localhost:5091`.
+La demo no se conecta con Google ni toca `Configuracion/` ni `Datos/`: usa una carpeta temporal que se borra al cerrarla.
 
 ## Privacidad
 

@@ -23,7 +23,7 @@ public class YouTubeApiService
         { "estimatedRevenue", "estimatedAdRevenue", "estimatedRedPartnerRevenue", "grossRevenue", "playbackBasedCpm", "monetizedPlaybacks" };
 
     /// <summary>Datos del canal autorizado ("mine=true" devuelve el canal elegido en la pantalla de Google).</summary>
-    public async Task<CanalConectado?> FuncionMiCanalAsync(string strToken)
+    public virtual async Task<CanalConectado?> FuncionMiCanalAsync(string strToken)
     {
         var json = await FuncionGetAsync("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", strToken);
         var nodo = (json["items"] as JsonArray)?.FirstOrDefault();
@@ -50,7 +50,7 @@ public class YouTubeApiService
     /// Lee YouTube Analytics día a día entre dos fechas. Primero la audiencia y luego el dinero;
     /// si el dinero falla (canal sin monetizar o sin permiso) se deja a 0 y se explica en strAviso.
     /// </summary>
-    public async Task<AnaliticaCanal> FuncionAnaliticaAsync(string strCanalId, string strToken, DateTime dtDesde, DateTime dtHasta, string strMoneda)
+    public virtual async Task<AnaliticaCanal> FuncionAnaliticaAsync(string strCanalId, string strToken, DateTime dtDesde, DateTime dtHasta, string strMoneda)
     {
         var analitica = new AnaliticaCanal { CanalId = strCanalId, dtActualizado = DateTime.Now, strMoneda = strMoneda, dtDesdeHistorico = dtDesde };
         var dicDias = new SortedDictionary<DateTime, DiaCanal>();
@@ -120,7 +120,7 @@ public class YouTubeApiService
     /// Mejores vídeos, fuentes de tráfico, países y dispositivos de un canal entre dos fechas.
     /// Cada desglose va por separado: si uno falla, los demás se enseñan igual.
     /// </summary>
-    public async Task<DesglosesCanal> FuncionDesglosesAsync(string strToken, DateTime dtDesde, DateTime dtHasta, string strMoneda, bool bMonetizado)
+    public virtual async Task<DesglosesCanal> FuncionDesglosesAsync(string strToken, DateTime dtDesde, DateTime dtHasta, string strMoneda, bool bMonetizado)
     {
         var desgloses = new DesglosesCanal();
         var lstAvisos = new List<string>();
@@ -268,7 +268,7 @@ public class YouTubeApiService
     // ===================================================================== Contadores públicos (en directo)
 
     /// <summary>Visualizaciones totales y suscriptores de varios canales en una sola llamada (1 unidad de cuota).</summary>
-    public async Task<Dictionary<string, (long iVistas, long iSuscriptores, long iVideos)>> FuncionEstadisticasCanalesAsync(string strToken, IEnumerable<string> lstCanalIds)
+    public virtual async Task<Dictionary<string, (long iVistas, long iSuscriptores, long iVideos)>> FuncionEstadisticasCanalesAsync(string strToken, IEnumerable<string> lstCanalIds)
     {
         var dic = new Dictionary<string, (long, long, long)>();
         foreach (var lote in lstCanalIds.Chunk(50))
@@ -282,7 +282,7 @@ public class YouTubeApiService
     }
 
     /// <summary>Últimos vídeos subidos de un canal (lista «uploads» = UU + id del canal sin «UC»).</summary>
-    public async Task<List<string>> FuncionUltimosVideosAsync(string strToken, string strCanalId, int iCuantos)
+    public virtual async Task<List<string>> FuncionUltimosVideosAsync(string strToken, string strCanalId, int iCuantos)
     {
         string strLista = strCanalId.StartsWith("UC") ? "UU" + strCanalId[2..] : strCanalId;
         var json = await FuncionGetAsync($"https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults={iCuantos}&playlistId={strLista}", strToken);
@@ -291,7 +291,7 @@ public class YouTubeApiService
     }
 
     /// <summary>Título, miniatura, fecha y contadores de varios vídeos (videos.list, 1 unidad por cada 50).</summary>
-    public async Task<List<VideoReciente>> FuncionEstadisticasVideosAsync(string strToken, IEnumerable<string> lstVideoIds)
+    public virtual async Task<List<VideoReciente>> FuncionEstadisticasVideosAsync(string strToken, IEnumerable<string> lstVideoIds)
     {
         var lst = new List<VideoReciente>();
         foreach (var lote in lstVideoIds.Distinct().Chunk(50))
@@ -323,7 +323,7 @@ public class YouTubeApiService
     /// Todos los vídeos subidos por un canal: recorre la lista «uploads» de 50 en 50 y luego pide
     /// título, miniatura, duración y contadores (1 unidad de cuota por cada 50 en cada paso).
     /// </summary>
-    public async Task<List<VideoCompleto>> FuncionTodosLosVideosAsync(string strToken, string strCanalId)
+    public virtual async Task<List<VideoCompleto>> FuncionTodosLosVideosAsync(string strToken, string strCanalId)
     {
         string strLista = strCanalId.StartsWith("UC") ? "UU" + strCanalId[2..] : strCanalId;
         var lstIds = new List<string>();
@@ -369,7 +369,7 @@ public class YouTubeApiService
     /// Analytics por vídeo en un periodo. YouTube sólo devuelve los 200 primeros por cada orden,
     /// así que se piden los 200 con más visitas y, si está monetizado, los 200 que más ganan.
     /// </summary>
-    public async Task<Dictionary<string, AnaliticaVideo>> FuncionAnaliticaVideosAsync(string strToken, DateTime dtDesde, DateTime dtHasta, string strMoneda, bool bMonetizado)
+    public virtual async Task<Dictionary<string, AnaliticaVideo>> FuncionAnaliticaVideosAsync(string strToken, DateTime dtDesde, DateTime dtHasta, string strMoneda, bool bMonetizado)
     {
         var dic = new Dictionary<string, AnaliticaVideo>();
         var lstAudiencia = await FuncionDesgloseAsync(strToken, dtDesde, dtHasta, "video", new[] { "views", "estimatedMinutesWatched", "subscribersGained" }, 200);

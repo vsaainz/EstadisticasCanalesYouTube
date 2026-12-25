@@ -7,145 +7,145 @@
 
 <PageTitle>Canales · Sainziviwer</PageTitle>
 
-@if (strOk != "") { <div class="mx-alert ok">✅ Canal conectado: <b>@strOk</b>. Leyendo su historial…</div> }
-@if (strAviso != "") { <div class="mx-alert warn">@strAviso</div> }
-@if (strError != "") { <div class="mx-alert err">@strError</div> }
+@if (strOk != "") { <div class="aviso bien" role="status"><span>Canal conectado: <b>@strOk</b>. Leyendo su historial…</span></div> }
+@if (strAviso != "") { <div class="aviso" role="status"><span>@strAviso</span></div> }
+@if (strError != "") { <div class="aviso error" role="alert"><span>@strError</span></div> }
 
 @if (lstCanales.Count == 0)
 {
     @* ---------- Primera vez: bienvenida con el botón de Google ---------- *@
-    <div class="yt-hero">
-        <span class="mx-logo"><svg viewBox="0 0 16 16"><path d="M3 1.5l11 6.5-11 6.5z" /></svg></span>
-        <h1>Conecta tu canal de YouTube</h1>
-        <p>Entra con tu cuenta de Google y elige el canal. Verás sus ingresos, visitas, suscriptores y vídeos.
-           Todo se queda en este ordenador: no hay registro ni servidores de por medio.</p>
+    <section class="sala bienvenida">
+        <PatioButacas TextoVacio="Las butacas se llenan al conectar el primer canal.">
+            <h1>Conecta tu canal de YouTube</h1>
+            <p>Entra con tu cuenta de Google y elige el canal. Verás sus ingresos, visitas, suscriptores y vídeos.
+               Todo se queda en este ordenador: no hay registro ni servidores de por medio.</p>
 
-        @if (almacen.bClavesListas)
-        {
-            <BotonGoogle Grande="true" />
-            <p class="mx-muted">¿Tienes varios canales o cuentas de marca? Conecta uno y luego añade los demás.</p>
-        }
-        else
-        {
-            <div class="yt-pasos-num">
-                <div class="yt-paso">
-                    <div class="mx-grow">
-                        <b>Configura el acceso a Google</b> <span class="mx-muted">(sólo la primera vez)</span>
-                        <div class="mx-muted" style="margin:4px 0 10px">Sube el archivo <code>client_secret….json</code> de tu proyecto de Google Cloud. <a href="javascript:void(0)" @onclick="() => bAyuda = !bAyuda">¿Cómo lo consigo?</a></div>
+            @if (almacen.bClavesListas)
+            {
+                <BotonGoogle Grande="true" />
+                <p class="nota">¿Tienes varios canales o cuentas de marca? Conecta uno y luego añade los demás.</p>
+            }
+            else
+            {
+                <ol class="primeros-pasos">
+                    <li>
+                        <span><b>Configura el acceso a Google</b> (sólo la primera vez)</span>
+                        <p>Sube el archivo <code>client_secret….json</code> de tu proyecto de Google Cloud.
+                           <button class="enlace" aria-expanded="@(bAyuda ? "true" : "false")" @onclick="() => bAyuda = !bAyuda">¿Cómo lo consigo?</button></p>
                         @if (bAyuda) { <FragmentoAyuda /> }
-                        <InputFile accept=".json" OnChange="FuncionImportarJson" class="mx-input" style="width:100%" />
-                    </div>
-                </div>
-                <div class="yt-paso">
-                    <div class="mx-grow">
+                        <InputFile accept=".json" OnChange="FuncionImportarJson" class="campo" aria-label="Archivo client_secret.json" />
+                    </li>
+                    <li>
                         <b>Entra con Google y elige tu canal</b>
-                        <div style="margin-top:10px"><BotonGoogle Activo="false" /></div>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
+                        <div><BotonGoogle Activo="false" /></div>
+                    </li>
+                </ol>
+            }
+        </PatioButacas>
+    </section>
 }
 else
 {
-    <div class="mx-head">
+    int iCuentas = lstCanales.Select(c => c.CuentaGoogle).Distinct().Count();
+    <div class="titulo">
         <div>
-            <h1 class="mx-h1">Tus canales</h1>
-            <p class="mx-sub">@lstCanales.Count canal(es) de @lstCanales.Select(c => c.CuentaGoogle).Distinct().Count() cuenta(s) de Google</p>
+            <h1>Canales</h1>
+            <p>@(lstCanales.Count == 1 ? "1 canal" : $"{lstCanales.Count} canales") de @(iCuentas == 1 ? "1 cuenta" : $"{iCuentas} cuentas") de Google</p>
         </div>
-        <div class="mx-actions">
-            <button class="mx-btn" disabled="@ingresos.bActualizando" @onclick="FuncionActualizarTodo">
-                <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+        <div class="acciones">
+            <button class="boton" disabled="@ingresos.bActualizando" @onclick="FuncionActualizarTodo">
                 @(ingresos.bActualizando ? ingresos.strProgreso : "Actualizar todos")
             </button>
         </div>
     </div>
 
-    <div class="yt-canales">
+    <div class="entradas">
         @foreach (var c in lstCanales.OrderByDescending(c => c.iSuscriptores))
         {
             var datos = ingresos.FuncionDatos(c.CanalId);
             string strId = c.CanalId;
-            <div class="mx-card yt-canal">
-                <div class="yt-canal-top">
-                    <img class="yt-avatar" src="@c.Miniatura" alt="" />
-                    <div class="mx-grow">
-                        <b class="mx-ellipsis" style="display:block">@c.Titulo</b>
-                        <div class="mx-muted mx-ellipsis">@c.CuentaGoogle</div>
-                        <div style="margin-top:4px">
-                            @if (datos == null) { <span class="mx-pill">leyendo…</span> }
-                            else if (datos.strAviso.StartsWith("Error")) { <span class="mx-pill err" title="@datos.strAviso">hay que reconectar</span> }
-                            else if (datos.bMonetizado && datos.lstDias.Any(d => d.dIngresos > 0)) { <span class="mx-pill ok">con ingresos</span> }
-                            else { <span class="mx-pill" title="@datos.strAviso">sin ingresos</span> }
+            bool bCaducado = datos != null && datos.strAviso.StartsWith("Error");
+            <article class="entrada-canal @(bCaducado ? "caducada" : "")" @key="c.CanalId" style="--color:@ColoresCanal.FuncionColor(lstCanales, c.CanalId)">
+                <img class="entrada-foto" src="@c.Miniatura" alt="" />
+                <div class="entrada-cuerpo">
+                    <h2><a href="canal/@c.CanalId">@c.Titulo</a></h2>
+                    <p>
+                        @c.CuentaGoogle
+                        @if (datos == null) { <span class="etiqueta">leyendo…</span> }
+                        else if (bCaducado) { <span class="etiqueta mal" title="@datos.strAviso">hay que reconectar</span> }
+                        else if (datos.bMonetizado && datos.lstDias.Any(d => d.dIngresos > 0)) { <span class="etiqueta">con ingresos</span> }
+                        else { <span class="etiqueta" title="@datos.strAviso">sin ingresos</span> }
+                    </p>
+                    <ul>
+                        <li><b>@GraficaBarras.Abreviar(c.iSuscriptores)</b> suscriptores</li>
+                        <li><b>@c.iVideos.ToString("N0")</b> vídeos</li>
+                        <li><b>@GraficaBarras.Abreviar(c.iVisualizacionesTotales)</b> visitas</li>
+                    </ul>
+                    @if (bCaducado)
+                    {
+                        <div class="entrada-caducada">
+                            <span>Google ha caducado el acceso a este canal (pasa cada 7 días en modo Prueba). Pulsa el botón, entra con @(c.CuentaGoogle.EndsWith("pages.plusgoogle.com") ? "la cuenta de Google que gestiona el canal" : c.CuentaGoogle) y elige el canal <b>@c.Titulo</b>. No se pierde nada.</span>
+                            <BotonGoogle Texto="Reconectar este canal" Activo="@almacen.bClavesListas" />
                         </div>
-                    </div>
+                    }
                 </div>
-                <div class="yt-canal-cifras">
-                    <div><span>Suscript.</span><b>@GraficaBarras.Abreviar(c.iSuscriptores)</b></div>
-                    <div><span>Vídeos</span><b>@c.iVideos.ToString("N0")</b></div>
-                    <div><span>Visitas</span><b>@GraficaBarras.Abreviar(c.iVisualizacionesTotales)</b></div>
-                </div>
-                @if (datos != null && datos.strAviso.StartsWith("Error"))
-                {
-                    <div class="mx-alert err mx-small" style="margin:0;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
-                        <span>Google ha caducado el acceso a este canal (pasa cada 7 días en modo Prueba). Pulsa el botón, entra con @(c.CuentaGoogle.EndsWith("pages.plusgoogle.com") ? "la cuenta de Google que gestiona el canal" : c.CuentaGoogle) y elige el canal <b>@c.Titulo</b>. No se pierde nada.</span>
-                        <BotonGoogle Texto="Reconectar este canal" Activo="@almacen.bClavesListas" />
-                    </div>
-                }
-                <div class="mx-row">
-                    <a class="mx-btn mx-sm mx-btn-primary" href="canal/@c.CanalId">Ver estadísticas</a>
-                    <a class="mx-btn mx-sm" href="videos?canal=@c.CanalId">Vídeos</a>
-                    <a class="mx-btn mx-sm" href="https://www.youtube.com/channel/@c.CanalId" target="_blank" rel="noopener">YouTube ↗</a>
-                    <span class="mx-grow"></span>
+                <div class="entrada-matriz">
+                    <a class="boton @(bCaducado ? "" : "boton-fuerte")" href="canal/@c.CanalId">Ver estadísticas</a>
+                    <a class="enlace" href="videos?canal=@c.CanalId">Vídeos</a>
+                    <a class="enlace" href="https://www.youtube.com/channel/@c.CanalId" target="_blank" rel="noopener">Abrir en YouTube</a>
                     @if (strConfirmarQuitar == strId)
                     {
-                        <button class="mx-btn mx-sm mx-btn-danger" @onclick="() => FuncionQuitar(strId)">¿Seguro?</button>
-                        <button class="mx-btn mx-sm" @onclick='() => strConfirmarQuitar = ""'>No</button>
+                        <span class="confirmar">¿Quitarlo de la app?
+                            <button class="enlace mal" @onclick="() => FuncionQuitar(strId)">Sí, quitar</button>
+                            <button class="enlace" @onclick='() => strConfirmarQuitar = ""'>No</button></span>
                     }
                     else
                     {
-                        <button class="mx-btn mx-sm mx-btn-danger" title="Quitar el canal de la app" @onclick="() => strConfirmarQuitar = strId">Quitar</button>
+                        <button class="enlace mal" title="Quitar el canal de la app" @onclick="() => strConfirmarQuitar = strId">Quitar</button>
                     }
                 </div>
-            </div>
+            </article>
         }
 
-        @* Tarjeta para añadir otro canal *@
-        <div class="yt-conectar">
-            <b>Añadir otro canal</b>
-            <span class="mx-muted">De esta u otra cuenta de Google, también cuentas de marca.</span>
-            <BotonGoogle Activo="@almacen.bClavesListas" />
-        </div>
+        @* Entrada en blanco para añadir otro canal *@
+        <article class="entrada-canal nueva">
+            <div class="entrada-cuerpo">
+                <h2>Añadir otro canal</h2>
+                <p>De esta u otra cuenta de Google, también cuentas de marca.</p>
+            </div>
+            <div class="entrada-matriz"><BotonGoogle Activo="@almacen.bClavesListas" /></div>
+        </article>
     </div>
 
     @* ---------- Ajustes ---------- *@
-    <div class="mx-card" style="margin-top:18px">
-        <h3 class="mx-h3">Ajustes</h3>
-        <div class="mx-formgrid" style="align-items:end">
-            <div class="mx-field">
-                <label>Moneda de los ingresos</label>
-                <select @bind="strMoneda" @bind:after="FuncionGuardarMoneda">
+    <div class="mitades ajustes">
+        <section>
+            <h2>Ajustes</h2>
+            <label>Moneda de los ingresos
+                <select class="campo" @bind="strMoneda" @bind:after="FuncionGuardarMoneda">
                     <option value="EUR">Euros (€)</option>
                     <option value="USD">Dólares ($)</option>
                     <option value="GBP">Libras (£)</option>
                     <option value="MXN">Pesos mexicanos (MXN)</option>
                 </select>
-            </div>
-            <div class="mx-field">
-                <label>Acceso a Google @(almacen.bClavesListas ? "· configurado" : "")</label>
-                <InputFile accept=".json" OnChange="FuncionImportarJson" class="mx-input" />
-            </div>
-        </div>
-        <details>
-            <summary class="mx-muted" style="cursor:pointer">Cómo funciona y privacidad</summary>
-            <ul class="mx-small yt-pasos">
+            </label>
+            <label>Acceso a Google@(almacen.bClavesListas ? " (configurado; sube otro archivo para cambiarlo)" : "")
+                <InputFile accept=".json" OnChange="FuncionImportarJson" class="campo" />
+            </label>
+        </section>
+        <section>
+            <h2>Cómo funciona y privacidad</h2>
+            <ul class="pasos">
                 <li>La app pide a Google permiso de <b>sólo lectura</b> para YouTube y YouTube Analytics. No puede subir, borrar ni cambiar nada.</li>
                 <li>Los accesos se guardan cifrados en este ordenador (carpeta <code>Configuracion</code>). No se envían a ningún otro sitio.</li>
                 <li>Mientras el proyecto de Google Cloud esté en modo <b>Prueba</b>, Google caduca los accesos a los 7 días: si un canal sale con «hay que reconectar», vuelve a conectarlo.</li>
                 <li>Puedes retirar el permiso cuando quieras en <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li>
             </ul>
-            <FragmentoAyuda />
-        </details>
+            <details>
+                <summary>Cómo sacar el archivo de acceso de Google Cloud</summary>
+                <FragmentoAyuda />
+            </details>
+        </section>
     </div>
 }
 

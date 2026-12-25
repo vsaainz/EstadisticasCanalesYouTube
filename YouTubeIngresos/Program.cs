@@ -16,6 +16,11 @@ System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culturaEs;
 
 // En Visual Studio / dotnet run (Development) se trabaja desde la carpeta del proyecto.
 // Como ejecutable (Sainziviwer.exe) todo cuelga de la carpeta del .exe, se abra como se abra.
+// Modo demo (--demo o "Demo": true): canales inventados, sin tocar Configuracion\ ni Datos\ y sin llamar a Google.
+// Se quita de los argumentos porque «--demo» no lleva valor y .NET se comería el argumento siguiente.
+bool bDemo = args.Contains("--demo");
+args = args.Where(a => a != "--demo").ToArray();
+
 bool bDesarrollo = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -23,7 +28,13 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     ContentRootPath = bDesarrollo ? null : AppContext.BaseDirectory
 });
 
+bDemo = bDemo || builder.Configuration.GetValue("Demo", false);
+builder.Configuration["Demo"] = bDemo ? "true" : "false";
+
 // Puerto fijo: Google devuelve el login a http://127.0.0.1:{puerto}/google/callback
+// La demo va en otro puerto (5091 o el de --urls) para poder abrirla con la app de verdad en marcha.
+if (bDemo) builder.Configuration["YouTubeIngresos:Puerto"] =
+    Uri.TryCreate(builder.Configuration["urls"], UriKind.Absolute, out var uriDemo) ? uriDemo.Port.ToString() : "5091";
 int iPuerto = builder.Configuration.GetValue("YouTubeIngresos:Puerto", 5090);
 string strUrlApp = $"http://localhost:{iPuerto}";
 if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls(strUrlApp);
@@ -39,7 +50,9 @@ if (!bDesarrollo && FuncionPuertoOcupado(iPuerto))
 // ---------- Cifrado de secretos y tokens ----------
 // Nombre fijo para poder descifrar aunque la app se ejecute desde otra carpeta.
 // Las llaves quedan en el perfil de Windows del usuario (sólo este PC y este usuario pueden descifrar).
-builder.Services.AddDataProtection().SetApplicationName("YouTubeIngresos");
+// En la demo las llaves son de usar y tirar: no se leen ni se guardan las del usuario.
+if (bDemo) builder.Services.AddDataProtection().SetApplicationName("SainziviwerDemo").UseEphemeralDataProtectionProvider();
+else builder.Services.AddDataProtection().SetApplicationName("YouTubeIngresos");
 
 // ---------- Interfaz ----------
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -53,6 +66,8 @@ builder.Services.AddSingleton<VideosService>();       // lista de vídeos de cad
 // Visitas «en directo»: lee los contadores públicos cada minuto en segundo plano
 builder.Services.AddSingleton<EnDirectoService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<EnDirectoService>());
+// Demo: cambia los servicios de arriba por los de datos inventados (los cálculos son los mismos)
+if (bDemo) ModoDemo.FuncionRegistrar(builder.Services);
 
 var app = builder.Build();
 
@@ -61,6 +76,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseAntiforgery();
 app.MapStaticAssets();
+if (bDemo) ModoDemo.FuncionPreparar(app);
 
 // ---------- Login con Google ----------
 // 1) Botón «Conectar canal» → aquí → Google

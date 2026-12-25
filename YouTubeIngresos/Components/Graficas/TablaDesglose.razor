@@ -1,20 +1,21 @@
 @* Tabla de un desglose (vídeos, tráfico, países, dispositivos) con barra de porcentaje de visualizaciones. *@
 @if (Filas.Count == 0)
 {
-    <div class="mx-empty mx-small">@TextoVacio</div>
+    <div class="vacio">@TextoVacio</div>
 }
 else
 {
     long iTotal = Math.Max(1, Filas.Sum(f => f.iVisualizaciones));
-    <div class="mx-table-wrap">
-        <table class="mx-table">
+    <div class="tabla-marco">
+        <table class="tabla">
             <thead>
                 <tr>
                     <th>@Titulo</th>
-                    <th class="num">Visualizaciones</th>
-                    <th class="num">%</th>
-                    <th class="num">Horas</th>
-                    @if (ConSuscriptores) { <th class="num">Subs.</th> }
+                    <th class="num">Visitas</th>
+                    @* En los vídeos la parte se ve en las butacas (aquí sólo están los 15 primeros) *@
+                    @if (!EsVideo) { <th class="num opc">Parte</th> }
+                    <th class="num opc">Horas</th>
+                    @if (ConSuscriptores) { <th class="num opc">Suscriptores</th> }
                     @if (ConIngresos) { <th class="num">Ingresos</th> }
                 </tr>
             </thead>
@@ -24,25 +25,28 @@ else
                     double dPorcentaje = f.iVisualizaciones * 100.0 / iTotal;
                     <tr>
                         <td>
-                            <div class="mx-row" style="flex-wrap:nowrap">
-                                @if (f.strMiniatura != "") { <img class="yt-miniVideo" src="@f.strMiniatura" alt="" /> }
+                            <div class="tabla-nombre">
+                                @if (f.strMiniatura != "") { <img class="mini" src="@f.strMiniatura" alt="" /> }
                                 @if (EsVideo)
                                 {
-                                    <a class="mx-ellipsis" href="https://www.youtube.com/watch?v=@f.strClave" target="_blank" rel="noopener" title="@f.strNombre">@f.strNombre</a>
+                                    <a href="https://www.youtube.com/watch?v=@f.strClave" target="_blank" rel="noopener" title="@f.strNombre">@f.strNombre</a>
                                 }
                                 else
                                 {
-                                    <span class="mx-ellipsis">@f.strNombre</span>
+                                    <span>@f.strNombre</span>
                                 }
                             </div>
                         </td>
                         <td class="num">@f.iVisualizaciones.ToString("N0")</td>
-                        <td class="num">
-                            <span class="yt-porc"><span style="width:@(dPorcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
-                            @dPorcentaje.ToString("0.#")%
+                        @if (!EsVideo)
+                        {
+                        <td class="num opc">
+                            <span class="parte"><span style="background:@Color;width:@(dPorcentaje.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                            <span class="parte-num">@dPorcentaje.ToString("0.#") %</span>
                         </td>
-                        <td class="num">@((f.dMinutosVistos / 60).ToString("N1"))</td>
-                        @if (ConSuscriptores) { <td class="num">@f.iSuscriptoresGanados.ToString("N0")</td> }
+                        }
+                        <td class="num opc">@((f.dMinutosVistos / 60).ToString("N1"))</td>
+                        @if (ConSuscriptores) { <td class="num opc">@f.iSuscriptoresGanados.ToString("N0")</td> }
                         @if (ConIngresos) { <td class="num">@Formatos.FuncionDinero(f.dIngresos, Moneda)</td> }
                     </tr>
                 }
@@ -58,5 +62,7 @@ else
     [Parameter] public bool EsVideo { get; set; }
     [Parameter] public bool ConSuscriptores { get; set; }
     [Parameter] public bool ConIngresos { get; set; }
+    /// <summary>Color de la barra de porcentaje (el del canal).</summary>
+    [Parameter] public string Color { get; set; } = "var(--telon)";
     [Parameter] public string Moneda { get; set; } = "EUR";
 }

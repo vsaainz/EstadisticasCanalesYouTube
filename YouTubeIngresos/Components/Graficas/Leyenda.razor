@@ -1,0 +1,11 @@
+@* Qué color es cada canal (sólo hace falta con dos o más). *@
+@if (Canales.Count() > 1)
+{
+    <ul class="leyenda">
+        @foreach (var (strNombre, strColor) in Canales) { <li><i class="muestra" style="background:@strColor"></i>@strNombre</li> }
+    </ul>
+}
+
+@code {
+    [Parameter] public IEnumerable<(string strNombre, string strColor)> Canales { get; set; } = Array.Empty<(string, string)>();
+}

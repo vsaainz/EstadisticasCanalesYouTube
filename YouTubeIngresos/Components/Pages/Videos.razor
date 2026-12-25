@@ -6,81 +6,77 @@
 
 <PageTitle>Vídeos · Sainziviwer</PageTitle>
 
-<div class="mx-head">
+@if (almacen.Canales.Count == 0)
+{
+    <section class="sala bienvenida">
+        <PatioButacas TextoVacio="Sin vídeos en cartel.">
+            <h1>Aquí irá tu cartelera</h1>
+            <p>Conecta un canal para ver todos sus vídeos y cuánto trae cada uno.</p>
+            @if (almacen.bClavesListas) { <BotonGoogle /> }
+            else { <a class="boton boton-fuerte" href="cuentas">Empezar</a> }
+        </PatioButacas>
+    </section>
+    return;
+}
+
+<div class="titulo">
     <div>
-        <h1 class="mx-h1">Vídeos</h1>
-        <p class="mx-sub">
-            @if (bCargando) { <span>Leyendo vídeos de YouTube…</span> }
-            else { <span>@lstTodos.Count.ToString("N0") vídeos · @lstTodos.Count(v => v.bShort).ToString("N0") Shorts</span> }
+        <h1>Vídeos</h1>
+        <p>
+            @if (bCargando) { <span role="status">Leyendo vídeos de YouTube…</span> }
+            else { <span>@lstTodos.Count(v => v.strPrivacidad == "public").ToString("N0") publicados, @lstTodos.Count(v => v.bShort).ToString("N0") son Shorts@(lstTodos.Any(v => v.strPrivacidad != "public") ? $" y {lstTodos.Count(v => v.strPrivacidad != "public")} ocultos o privados" : "")</span> }
         </p>
     </div>
-    <div class="mx-actions">
-        <select class="mx-select" value="@strCanal" @onchange="FuncionCambiarCanal">
+    <div class="acciones">
+        <select class="campo" aria-label="Canal" value="@strCanal" @onchange="FuncionCambiarCanal">
             <option value="">Todos los canales</option>
             @foreach (var c in almacen.Canales.OrderByDescending(c => c.iSuscriptores))
             {
                 <option value="@c.CanalId">@c.Titulo</option>
             }
         </select>
-        <select class="mx-select" value="@strPeriodo" @onchange="FuncionCambiarPeriodo" title="Periodo de visualizaciones, horas e ingresos de Analytics">
+        <select class="campo" aria-label="Periodo" value="@strPeriodo" @onchange="FuncionCambiarPeriodo" title="Periodo de visitas, horas e ingresos de Analytics">
             <option value="todo">Desde siempre</option>
             <option value="365">Últimos 365 días</option>
             <option value="90">Últimos 90 días</option>
             <option value="28">Últimos 28 días</option>
             <option value="7">Últimos 7 días</option>
         </select>
-        <button class="mx-btn" disabled="@bCargando" @onclick="() => FuncionCargarAsync(true)">
-            <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
-            Releer
-        </button>
+        <button class="boton" disabled="@bCargando" @onclick="() => FuncionCargarAsync(true)">Volver a leer</button>
     </div>
 </div>
 
-@foreach (string strAviso in lstAvisos) { <div class="mx-alert warn">@strAviso</div> }
-
-@if (almacen.Canales.Count == 0)
-{
-    <div class="yt-hero"><p>Conecta un canal para ver sus vídeos.</p><BotonGoogle /></div>
-    return;
-}
+@foreach (string strAviso in lstAvisos) { <div class="aviso"><span>@strAviso</span></div> }
 
 @{
     var lstFiltrados = FuncionFiltrar();
     bool bHayDinero = dicAnalitica.Values.Any(a => a.dIngresos > 0);
     double dIngresosPeriodo = dicAnalitica.Values.Sum(a => a.dIngresos ?? 0);
+    long iVistasTodos = lstTodos.Sum(v => v.iVistas);
+    long iVistasDiez = lstTodos.OrderByDescending(v => v.iVistas).Take(10).Sum(v => v.iVistas);
     var mejor = lstTodos.Count > 0 ? lstTodos.MaxBy(v => FuncionVistasPeriodo(v)) : null;
+    // La cifra grande de cada vídeo es la del orden elegido
+    var (strQue, deVideo, bEsDinero) = FuncionMedidaDelOrden(bHayDinero);
+    double dMayor = lstFiltrados.Count > 0 ? lstFiltrados.Take(iMostrar).Max(v => deVideo(v) ?? 0) : 0;
 }
 
-<div class="mx-stats">
-    <div class="mx-stat"><span>Vídeos publicados</span><b>@lstTodos.Count(v => v.strPrivacidad == "public").ToString("N0")</b>
-        <small class="mx-muted">@lstTodos.Count(v => v.strPrivacidad != "public") ocultos o privados</small></div>
-    <div class="mx-stat"><span>Visualizaciones totales</span><b>@GraficaBarras.Abreviar(lstTodos.Sum(v => v.iVistas))</b>
-        <small class="mx-muted">media @GraficaBarras.Abreviar(lstTodos.Count > 0 ? lstTodos.Average(v => v.iVistas) : 0) por vídeo</small></div>
-    @if (bHayDinero)
-    {
-        <div class="mx-stat yt-destacado"><span>Ingresos · @NombrePeriodo()</span><b>@Dinero(dIngresosPeriodo)</b>
-            <small class="mx-muted">de los 200 vídeos que más ganan</small></div>
-    }
-    <div class="mx-stat"><span>Me gusta · comentarios</span><b>@GraficaBarras.Abreviar(lstTodos.Sum(v => v.iMeGusta))</b>
-        <small class="mx-muted">@lstTodos.Sum(v => v.iComentarios).ToString("N0") comentarios</small></div>
-    @if (mejor != null)
-    {
-        <div class="mx-stat"><span>Más visto · @NombrePeriodo()</span><b class="mx-ellipsis" style="font-size:15px;max-width:100%" title="@mejor.Titulo">@mejor.Titulo</b>
-            <small class="mx-muted">@FuncionVistasPeriodo(mejor).ToString("N0") visualizaciones</small></div>
-    }
-</div>
+@if (lstTodos.Count > 0)
+{
+    <p class="frase">
+        Suman <b>@GraficaBarras.Abreviar(iVistasTodos)</b> visitas desde que se publicaron<!-- -->@if (bHayDinero) {<span> y han dejado <b>@Dinero(dIngresosPeriodo)</b><!-- -->@(strPeriodo == "todo" ? "" : $" en los últimos {strPeriodo} días")</span>}.
+        @if (lstTodos.Count > 20 && iVistasTodos > 0) { <span> Sólo diez vídeos traen el <b>@((iVistasDiez * 100.0 / iVistasTodos).ToString("0")) %</b> de las visitas.</span> }
+        @if (mejor != null && FuncionVistasPeriodo(mejor) > 0) { <span> El que más público ha traído @(strPeriodo == "todo" ? "" : $"en {strPeriodo} días ")es <a href="https://www.youtube.com/watch?v=@mejor.VideoId" target="_blank" rel="noopener">@mejor.Titulo</a>.</span> }
+    </p>
+}
 
-<div class="yt-barra-filtros">
-    <div class="mx-buscar">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input class="mx-input" placeholder="Buscar por título…" @bind="strBuscar" @bind:event="oninput" />
-    </div>
-    <div class="mx-tabs" style="margin:0">
+<div class="filtros">
+    <input class="campo buscar" type="search" aria-label="Buscar por título" placeholder="Buscar por título…" @bind="strBuscar" @bind:event="oninput" />
+    <div class="pestanas" role="group" aria-label="Tipo de vídeo">
         <button class="@(strTipo == "" ? "activo" : "")" @onclick='() => strTipo = ""'>Todos</button>
         <button class="@(strTipo == "largo" ? "activo" : "")" @onclick='() => strTipo = "largo"'>Vídeos</button>
         <button class="@(strTipo == "short" ? "activo" : "")" @onclick='() => strTipo = "short"'>Shorts</button>
     </div>
-    <select class="mx-select" @bind="strOrden">
+    <select class="campo" aria-label="Orden" @bind="strOrden">
         <option value="fecha">Más recientes</option>
         <option value="vistas">Más vistos</option>
         @if (strPeriodo != "todo") { <option value="vistasPeriodo">Más vistos (@NombrePeriodo())</option> }
@@ -91,109 +87,114 @@
         <option value="comentarios">Más comentarios</option>
         <option value="antiguos">Más antiguos</option>
     </select>
-    <div class="yt-vista-btns">
-        <button class="@(bLista ? "" : "activo")" title="Tarjetas" @onclick="() => bLista = false">▦</button>
-        <button class="@(bLista ? "activo" : "")" title="Lista" @onclick="() => bLista = true">☰</button>
+    <div class="pestanas" role="group" aria-label="Forma de verlos">
+        <button class="@(bLista ? "" : "activo")" @onclick="() => bLista = false">Cartelera</button>
+        <button class="@(bLista ? "activo" : "")" @onclick="() => bLista = true">Lista</button>
     </div>
 </div>
 
 @if (bCargando && lstTodos.Count == 0)
 {
-    <div class="mx-card mx-empty">Leyendo todos los vídeos… Con muchos vídeos tarda unos segundos la primera vez.</div>
+    <div class="vacio" role="status"><p>Leyendo todos los vídeos… Con muchos vídeos tarda unos segundos la primera vez.</p></div>
 }
 else if (lstFiltrados.Count == 0)
 {
-    <div class="mx-card mx-empty">Ningún vídeo con ese filtro.</div>
+    <div class="vacio"><p>Ningún vídeo con ese filtro.</p><button class="boton" @onclick='() => { strBuscar = ""; strTipo = ""; }'>Quitar filtros</button></div>
 }
 else if (!bLista)
 {
-    <div class="yt-videos">
+    int iPuesto = 0;
+    <div class="cartelera @(bCargando ? "cargando" : "")">
         @foreach (var v in lstFiltrados.Take(iMostrar))
         {
             var a = dicAnalitica.GetValueOrDefault(v.VideoId);
-            <a class="yt-video" href="https://www.youtube.com/watch?v=@v.VideoId" target="_blank" rel="noopener">
-                <div class="yt-video-img">
+            double? dValor = deVideo(v);
+            <a class="cartel" @key="v.VideoId" href="https://www.youtube.com/watch?v=@v.VideoId" target="_blank" rel="noopener" style="--color:@ColoresCanal.FuncionColor(almacen.Canales, v.CanalId)">
+                <span class="cartel-foto">
                     <img src="@v.Miniatura" alt="" loading="lazy" />
-                    <span style="position:absolute;left:8px;top:8px;display:flex;gap:4px">
-                        @if (v.bShort) { <span class="yt-video-tipo" style="position:static">SHORT</span> }
-                        @if (v.strPrivacidad != "public") { <span class="yt-video-tipo" style="position:static;background:#475569">@(v.strPrivacidad == "unlisted" ? "OCULTO" : "PRIVADO")</span> }
+                    @if (v.strPrivacidad != "public") { <span class="cartel-tipo">@(v.strPrivacidad == "unlisted" ? "Oculto" : "Privado")</span> }
+                    <span class="cartel-duracion">@(v.bShort ? "Short, " : "")@Duracion(v.iDuracionSegundos)</span>
+                </span>
+                <span class="cartel-peso"><i style="width:@((dMayor > 0 ? (dValor ?? 0) / dMayor * 100 : 0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                <span class="cartel-cifra"><b>@(dValor is double dV ? (bEsDinero ? Dinero(dV) : GraficaBarras.Abreviar(dV)) : "—")</b> @strQue</span>
+                <span class="cartel-titulo" title="@v.Titulo">@v.Titulo</span>
+                <span class="cartel-datos">
+                    @if (strCanal == "") { <span>@NombreCanal(v.CanalId)</span> }
+                    <span title="@v.dtPublicado.ToString("d MMM yyyy")">@Hace(v.dtPublicado)</span>
+                    @if (strQue != "visitas") { <span>@GraficaBarras.Abreviar(v.iVistas) visitas</span> }
+                    @if (bHayDinero && !bEsDinero && a?.dIngresos is double d) { <span>@Dinero(d)</span> }
+                    else if (!bHayDinero && strQue != "horas" && a != null) { <span>@GraficaBarras.Abreviar(a.dMinutosVistos / 60) horas</span> }
+                    @if (strQue != "me gusta") { <span>@GraficaBarras.Abreviar(v.iMeGusta) me gusta</span> }
+                </span>
+                @if (iPuesto++ == 0)
+                {
+                    @* El primero va en grande y con todas sus cifras *@
+                    <span class="cartel-ficha">
+                        @if (a != null)
+                        {
+                            <span><b>@GraficaBarras.Abreviar(a.dMinutosVistos / 60)</b> horas vistas</span>
+                            <span><b>@a.iSuscriptoresGanados.ToString("N0")</b> suscriptores</span>
+                        }
+                        <span><b>@v.iComentarios.ToString("N0")</b> comentarios</span>
                     </span>
-                    <span class="yt-video-dur">@Duracion(v.iDuracionSegundos)</span>
-                </div>
-                <div class="yt-video-cuerpo">
-                    <div class="yt-video-titulo" title="@v.Titulo">@v.Titulo</div>
-                    <div class="mx-muted">@v.dtPublicado.ToString("d MMM yyyy") · @Hace(v.dtPublicado)@(strCanal == "" ? " · " + NombreCanal(v.CanalId) : "")</div>
-                    <div class="yt-video-cifras">
-                        <div><span>Visitas</span><b>@GraficaBarras.Abreviar(v.iVistas)</b></div>
-                        @if (bHayDinero)
-                        {
-                            <div class="dinero"><span>Ingresos</span><b>@(a?.dIngresos is double d ? Dinero(d) : "—")</b></div>
-                        }
-                        else
-                        {
-                            <div><span>Horas</span><b>@(a != null ? GraficaBarras.Abreviar(a.dMinutosVistos / 60) : "—")</b></div>
-                        }
-                        <div><span>Me gusta</span><b>@GraficaBarras.Abreviar(v.iMeGusta)</b></div>
-                    </div>
-                </div>
+                }
             </a>
         }
     </div>
 }
 else
 {
-    <div class="mx-card" style="padding:6px 8px">
-        <div class="mx-table-wrap">
-            <table class="mx-table">
-                <thead>
-                    <tr>
-                        <th>Vídeo</th>
-                        <th class="opc">Publicado</th>
-                        <th class="num">Visitas</th>
-                        <th class="num opc">Visitas · @NombrePeriodo()</th>
-                        @if (bHayDinero) { <th class="num">Ingresos</th> }
-                        <th class="num opc">Horas</th>
-                        <th class="num opc">Subs.</th>
-                        <th class="num opc">Me gusta</th>
-                        <th class="num opc">Coment.</th>
+    <div class="tabla-marco">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Vídeo</th>
+                    <th class="opc">Publicado</th>
+                    <th class="num">Visitas</th>
+                    @if (strPeriodo != "todo") { <th class="num opc">En @NombrePeriodo()</th> }
+                    @if (bHayDinero) { <th class="num">Ingresos</th> }
+                    <th class="num opc">Horas</th>
+                    <th class="num opc">Suscriptores</th>
+                    <th class="num opc">Me gusta</th>
+                    <th class="num opc">Comentarios</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in lstFiltrados.Take(iMostrar))
+                {
+                    var a = dicAnalitica.GetValueOrDefault(v.VideoId);
+                    <tr @key="v.VideoId">
+                        <td>
+                            <div class="tabla-nombre">
+                                <img class="mini" src="@v.Miniatura" alt="" loading="lazy" />
+                                <span>
+                                    <a href="https://www.youtube.com/watch?v=@v.VideoId" target="_blank" rel="noopener" title="@v.Titulo">@v.Titulo</a>
+                                    <small><i class="muestra" style="background:@ColoresCanal.FuncionColor(almacen.Canales, v.CanalId)"></i>@NombreCanal(v.CanalId)@(v.bShort ? ", Short" : "")@(v.strPrivacidad == "unlisted" ? ", oculto" : v.strPrivacidad != "public" ? ", privado" : "")</small>
+                                </span>
+                            </div>
+                        </td>
+                        <td class="apagado opc">@v.dtPublicado.ToString("dd/MM/yyyy")</td>
+                        <td class="num"><b>@v.iVistas.ToString("N0")</b></td>
+                        @if (strPeriodo != "todo") { <td class="num opc">@(a != null ? a.iVisualizaciones.ToString("N0") : "—")</td> }
+                        @if (bHayDinero) { <td class="num">@(a?.dIngresos is double d ? Dinero(d) : "—")</td> }
+                        <td class="num opc">@(a != null ? (a.dMinutosVistos / 60).ToString("N0") : "—")</td>
+                        <td class="num opc">@(a != null ? a.iSuscriptoresGanados.ToString("N0") : "—")</td>
+                        <td class="num opc">@v.iMeGusta.ToString("N0")</td>
+                        <td class="num opc">@v.iComentarios.ToString("N0")</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var v in lstFiltrados.Take(iMostrar))
-                    {
-                        var a = dicAnalitica.GetValueOrDefault(v.VideoId);
-                        <tr>
-                            <td>
-                                <a class="yt-titulo-celda" href="https://www.youtube.com/watch?v=@v.VideoId" target="_blank" rel="noopener">
-                                    <img class="yt-miniVideo" src="@v.Miniatura" alt="" loading="lazy" />
-                                    <span title="@v.Titulo">@if (v.bShort) { <span class="mx-pill" style="margin-right:4px">Short</span> }@v.Titulo</span>
-                                </a>
-                            </td>
-                            <td class="mx-muted opc" style="white-space:nowrap">@v.dtPublicado.ToString("dd/MM/yyyy")</td>
-                            <td class="num"><b>@v.iVistas.ToString("N0")</b></td>
-                            <td class="num opc">@(a != null ? a.iVisualizaciones.ToString("N0") : "—")</td>
-                            @if (bHayDinero) { <td class="num" style="color:var(--ok);font-weight:650">@(a?.dIngresos is double d ? Dinero(d) : "—")</td> }
-                            <td class="num opc">@(a != null ? (a.dMinutosVistos / 60).ToString("N0") : "—")</td>
-                            <td class="num opc">@(a != null ? a.iSuscriptoresGanados.ToString("N0") : "—")</td>
-                            <td class="num opc">@v.iMeGusta.ToString("N0")</td>
-                            <td class="num opc">@v.iComentarios.ToString("N0")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+            </tbody>
+        </table>
     </div>
 }
 
 @if (lstFiltrados.Count > iMostrar)
 {
-    <div style="text-align:center;margin-top:18px">
-        <button class="mx-btn" @onclick="() => iMostrar += 48">Ver más (@((lstFiltrados.Count - iMostrar).ToString("N0")) restantes)</button>
-    </div>
+    <p class="ver-mas"><button class="boton" @onclick="() => iMostrar += 50">Ver más (@((lstFiltrados.Count - iMostrar).ToString("N0")) restantes)</button></p>
 }
 @if (lstTodos.Count > 0)
 {
-    <p class="mx-muted" style="margin-top:16px">«—» = YouTube Analytics sólo da datos por vídeo de los 200 con más visitas (y de los 200 que más ganan) del periodo. Visitas, me gusta y comentarios son los contadores públicos de siempre.</p>
+    <p class="nota">«—» quiere decir que no hay dato: YouTube Analytics sólo da cifras por vídeo de los 200 con más visitas (y de los 200 que más ganan) del periodo, y los ingresos de arriba son la suma de esos. Visitas, me gusta y comentarios son los contadores públicos de siempre.</p>
 }
 
 @code {
@@ -201,7 +202,7 @@ else
 
     private string strCanal = "", strPeriodo = "todo", strBuscar = "", strTipo = "", strOrden = "fecha";
     private bool bLista, bCargando;
-    private int iMostrar = 48;
+    private int iMostrar = 47;   // 47 + el primero en grande (ocupa 4 huecos) = filas completas
     private List<VideoCompleto> lstTodos = new();
     private Dictionary<string, AnaliticaVideo> dicAnalitica = new();
     private List<string> lstAvisos = new();
@@ -220,7 +221,7 @@ else
     {
         strCanal = e.Value?.ToString() ?? "";
         nav.NavigateTo(strCanal == "" ? "videos" : $"videos?canal={strCanal}", replace: true);
-        iMostrar = 48;
+        iMostrar = 47;
         await FuncionCargarAsync(false);
     }
 
@@ -254,6 +255,22 @@ else
         "todo" => (new DateTime(2005, 4, 23), DateTime.Today),   // el primer vídeo de YouTube
         _ => (DateTime.Today.AddDays(-int.Parse(strPeriodo) + 1), DateTime.Today)
     };
+
+    /// <summary>Qué cifra se enseña en grande en cada vídeo: la del orden elegido (null = YouTube no la da).</summary>
+    private (string strQue, Func<VideoCompleto, double?> deVideo, bool bDinero) FuncionMedidaDelOrden(bool bHayDinero)
+    {
+        AnaliticaVideo? A(VideoCompleto v) => dicAnalitica.GetValueOrDefault(v.VideoId);
+        return strOrden switch
+        {
+            "ingresos" when bHayDinero => ("", v => A(v)?.dIngresos, true),
+            "vistasPeriodo" when strPeriodo != "todo" => ($"visitas en {NombrePeriodo()}", v => A(v)?.iVisualizaciones, false),
+            "horas" => ("horas", v => A(v)?.dMinutosVistos / 60, false),
+            "subs" => ("suscriptores", v => A(v)?.iSuscriptoresGanados, false),
+            "megusta" => ("me gusta", v => v.iMeGusta, false),
+            "comentarios" => ("comentarios", v => v.iComentarios, false),
+            _ => ("visitas", v => v.iVistas, false)
+        };
+    }
 
     private string NombrePeriodo() => strPeriodo == "todo" ? "desde siempre" : $"{strPeriodo} días";
 
@@ -297,7 +314,7 @@ else
         if (dias < 1) return "hoy";
         if (dias < 2) return "ayer";
         if (dias < 30) return $"hace {(int)dias} días";
-        if (dias < 365) return $"hace {(int)(dias / 30)} meses";
+        if (dias < 365) return dias < 60 ? "hace 1 mes" : $"hace {(int)(dias / 30)} meses";
         int iAnios = (int)(dias / 365);
         return iAnios == 1 ? "hace 1 año" : $"hace {iAnios} años";
     }
