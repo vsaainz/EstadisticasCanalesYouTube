@@ -223,6 +223,7 @@ else if (datos.strAviso != "")
     protected override void OnParametersSet()
     {
         canal = almacen.Canales.FirstOrDefault(c => c.CanalId == CanalId);
+        strMedida = ingresos.FuncionSinIngresosRecientes(new[] { CanalId }) ? "visitas" : "ingresos";
         _ = FuncionLeerDesglosesAsync();
     }
 

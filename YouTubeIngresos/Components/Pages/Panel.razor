@@ -248,6 +248,7 @@
     protected override void OnInitialized()
     {
         lstCanales = almacen.Canales;
+        if (ingresos.FuncionSinIngresosRecientes(lstCanales.Select(c => c.CanalId))) strMedida = "visitas";   // si no, la sala saldría vacía
         ingresos.OnCambio += FuncionAlCambiar;
         almacen.OnCambio += FuncionAlCambiar;
         directo.OnCambio += FuncionAlCambiar;

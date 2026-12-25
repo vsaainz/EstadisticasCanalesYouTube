@@ -280,6 +280,13 @@ public class IngresosService
         return lst;
     }
 
+    /// <summary>Hay visitas este mes o el pasado, pero ningún ingreso.</summary>
+    public bool FuncionSinIngresosRecientes(IEnumerable<string> lstCanalIds)
+    {
+        var lstUltimos = FuncionPorMes(lstCanalIds).TakeLast(2).ToList();
+        return lstUltimos.Any(m => m.resumen.iVisualizaciones > 0) && lstUltimos.All(m => m.resumen.dIngresos == 0);
+    }
+
     /// <summary>Totales por año, desde el primer año con datos hasta el actual.</summary>
     public List<(int iAnio, ResumenPeriodo resumen)> FuncionPorAnio(IEnumerable<string> lstCanalIds)
     {
